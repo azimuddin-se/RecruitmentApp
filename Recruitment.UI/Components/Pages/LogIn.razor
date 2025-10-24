@@ -1,0 +1,342 @@
+﻿@page "/loginuser"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Recruitment.BLL.Entity;
+@using System.Text.RegularExpressions
+@using Recruitment.BLL.IRecruitmentService
+@using Recruitment.BLL.RecruitmentService
+@inject IRequisitionRepo _requisition;
+@inject IEmailService _emailService;
+
+<PageTitle>LOGIN</PageTitle>
+<div style="min-height: 100vh; background-image: url('/Image/technology-7086601.jpg'); background-size: cover; background-position: center; padding-top: 10vh;"
+	 class="d-flex justify-content-center align-items-start">
+	<Card Class="shadow" style="width: 100%; max-width: 450px; padding: 1rem;">
+		<CardBody>
+			<MudForm @ref="_formLogInInfo">
+				<MudGrid GutterSize="3">
+					<MudItem xs="12">
+						<MudTextField Label="User Mobile or Email" @bind-Value="application.ApplicantUserId" Required="true" FullWidth="true" MaxLength="40" />
+					</MudItem>
+					@if (!showPasswordReset && !isForgetPasswordClick)
+					{
+						<MudItem xs="12">
+							<MudTextField @bind-Value="application.Password" Label="Password" InputType="@PasswordInput" Adornment="Adornment.End"
+										  AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="ButtonTestclick" AdornmentAriaLabel="Show Password" MaxLength="20" />
+						</MudItem>
+
+						<MudItem xs="12">
+							<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnLoginBtnClick" FullWidth="true">
+								@RegisterBtnText
+							</MudButton>
+						</MudItem>
+						<MudItem xs="12">
+							<MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnForgetPasswordClick" FullWidth="true">
+								Forget Password
+							</MudButton>
+						</MudItem>
+						<MudItem xs="12">
+							<MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnRegisterBtnClick" FullWidth="true">
+								Create Account
+							</MudButton>
+						</MudItem>
+					}
+					else if (showPasswordReset && !isForgetPasswordClick)
+					{
+
+						<MudItem xs="12">
+							<MudText Typo="Typo.subtitle2">Please set a new password.</MudText>
+						</MudItem>
+						<MudItem xs="12">
+							<MudTextField @bind-Value="application.NewPassword" Label="New Password" InputType="@NewPasswordInput" Adornment="Adornment.End"
+										  AdornmentIcon="@NewPasswordInputIcon" OnAdornmentClick="NewButtonTestclick" AdornmentAriaLabel="Show Password" MaxLength="20" />
+						</MudItem>
+						<MudItem xs="12">
+							<MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="ConfirmNewPassword" FullWidth="true">
+								Confirm New Password
+							</MudButton>
+						</MudItem>
+					}
+					else if (!showPasswordReset && isForgetPasswordClick)
+					{
+						<MudItem xs="12" md="6">
+							<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SendVerification("email"))" FullWidth="true">
+								Verify via Email
+							</MudButton>
+						</MudItem>
+						<MudItem xs="12" md="6">
+							<MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@(() => SendVerification("mobile"))" FullWidth="true">
+								Verify via Mobile
+							</MudButton>
+						</MudItem>
+
+						<MudItem xs="12" md="8">
+							<MudTextField @bind-Value="userEnteredPassword" Label="Enter Verification Code" InputType="@forgetPasswordInput" Adornment="Adornment.End"
+										  AdornmentIcon="@forgetPasswordInputIcon" OnAdornmentClick="ButtonTestclick" AdornmentAriaLabel="Show Password" MaxLength="20" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerifyForgetAccount" FullWidth="true" Disabled="isDisableVerifyButton">
+								Verify
+							</MudButton>
+						</MudItem>
+					}
+				</MudGrid>
+			</MudForm>
+		</CardBody>
+	</Card>
+</div>
+
+@code {
+	public string userId { get; set; }
+	public string ReturnUrl { get; set; }
+	MudForm _formLogInInfo;
+	[Inject]
+	IDialogService DialogService { get; set; }
+
+	string RegisterBtnText = string.Empty;
+	private bool showPasswordReset = false;
+	private bool isDisableVerifyButton = true;
+	Application application = new Application();
+
+	protected override async Task OnInitializedAsync()
+	{
+
+		ReturnUrl = await _sessionService.GetItemAsync<string>("ReturnUrl");
+		RegisterBtnText = "LOGIN";
+	}
+	private async void OnLoginBtnClick()
+	{
+		await _formLogInInfo.Validate();
+
+		if (_formLogInInfo.IsValid)
+		{
+			// Call the stored procedure through repository
+			application = _requisition.CheckApplicantStatus(application);
+
+			if (application.ApplicationStatus == "SUCCESS" && application?.Id > 0 && application.IsVarified == 1)
+			{
+				_sessionService.SetItemAsync("UserType", 1); // 1 == Applicant
+				_sessionService.SetItemAsync("UserId", application.Id);
+				_sessionService.SetItemAsync("UserName", application.Name);
+				_sessionService.SetItemAsync("UserImage", application.Photo);
+				StateHasChanged();
+
+				if (!string.IsNullOrEmpty(ReturnUrl))
+				{
+					nav.NavigateTo($"{ReturnUrl}", true);
+				}
+				else
+				{
+					nav.NavigateTo("/", true);
+				}
+			}
+			else if (application.ApplicationStatus == "SUCCESS" && application?.Id > 0 && application.IsVarified == 0)
+			{
+				showPasswordReset = true;
+				StateHasChanged();
+			}
+			else if (application.ApplicationStatus == "INVALID_MOBILE")
+			{
+				await DialogHelper.ShowError("Mobile number not found. Please register first.");
+
+				application.MobileNo = null;
+				application.Password = null;
+				StateHasChanged();
+			}
+			else if (application.ApplicationStatus == "INVALID_PASSWORD")
+			{
+				//await DialogService.ShowMessageBox("Error", "Incorrect password. Please try again.");
+				await DialogHelper.ShowError("Incorrect password. Please try again!");
+				application.Password = null;
+				StateHasChanged();
+			}
+			else
+			{
+				await DialogHelper.ShowError("Login failed. Please check your credentials.");
+			}
+		}
+	}
+	private async void ConfirmNewPassword()
+	{
+		if (string.IsNullOrWhiteSpace(application.NewPassword) || application.NewPassword.Length < 6)
+		{
+			await DialogHelper.ShowError("Password must be at least 6 characters long.");
+			return;
+		}
+
+		var regex = new Regex(@"^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*]).{6,}$");
+		if (!regex.IsMatch(application.NewPassword))
+		{
+			await DialogHelper.ShowError("Password must include letters, numbers, and special characters.");
+			return;
+		}
+		application.RegisterMode = 2;//for first time logging, password changing
+		application = _requisition.RegisterApplicant(application);
+		if (string.IsNullOrEmpty(application.ErrorMsg))
+		{
+			_sessionService.SetItemAsync("UserType", 1);
+			_sessionService.SetItemAsync("UserId", application.Id);
+			_sessionService.SetItemAsync("UserName", application.Name);
+			_sessionService.SetItemAsync("UserImage", application.Photo);
+			nav.NavigateTo($"/", true);
+			//nav.NavigateTo($"{ReturnUrl ?? "/"}", true);
+		}
+		else
+		{
+			await DialogHelper.ShowError(application.ErrorMsg);
+		}
+	}
+
+	private async void OnRegisterBtnClick()
+	{
+		nav.NavigateTo("/userregistration", true);
+	}
+	bool isPasswordShow;
+	bool isNewPasswordShow;
+	InputType PasswordInput = InputType.Password;
+	InputType NewPasswordInput = InputType.Password;
+	string PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+	string NewPasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+	void ButtonTestclick()
+	{
+		@if (isPasswordShow)
+		{
+			isPasswordShow = false;
+			PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+			PasswordInput = InputType.Password;
+		}
+		else
+		{
+			isPasswordShow = true;
+			PasswordInputIcon = Icons.Material.Filled.Visibility;
+			PasswordInput = InputType.Text;
+		}
+	}
+	void NewButtonTestclick()
+	{
+		@if (isNewPasswordShow)
+		{
+			isNewPasswordShow = false;
+			NewPasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+			NewPasswordInput = InputType.Password;
+		}
+		else
+		{
+			isNewPasswordShow = true;
+			NewPasswordInputIcon = Icons.Material.Filled.Visibility;
+			NewPasswordInput = InputType.Text;
+		}
+	}
+	//forget password
+	bool isForgetPasswordClick = false;
+	private async void OnForgetPasswordClick()
+	{
+		isForgetPasswordClick = true;
+
+	}
+
+
+	private string selectedVerificationMethod = "";
+	private string userEnteredPassword = "";
+	private string SentPassword { get; set; }
+	private async Task SendVerification(string method)
+	{
+		application = _requisition.CheckApplicantStatus(application);
+		if (application.ApplicationStatus == "INVALID_PASSWORD")
+		{
+			//return;
+			// await DialogService.ShowMessageBox("Error", "Incorrect password. Please try again.");
+			// application.Password = null;
+			// StateHasChanged();
+			selectedVerificationMethod = method;
+			SentPassword = _emailService.GenerateRandomPassword(6);
+			bool result = false;
+			string message = $"<p>Your verification Password is: <strong>{SentPassword}</strong></p>";
+
+			if (method == "email")
+			{
+				application.Email = application.ApplicantUserId;
+				if (!string.IsNullOrEmpty(application.Email))
+				{
+					result = await _emailService.SendEmailAsync(application.ApplicantUserId, "Your OneTime Password", message);
+					if (result)
+					{
+						//isVerifying = true;
+						await DialogHelper.ShowInfo("Onetime Password sent to your Email!");
+						isDisableVerifyButton = false;
+					}
+				}
+				else
+				{
+					await DialogHelper.ShowError("Please Enter your Email Address!");
+				}
+			}
+			else if (method == "mobile")
+			{
+				// TODO: Send SMS to application.MobileNo
+				application.MobileNo = application.ApplicantUserId;
+				if (!string.IsNullOrEmpty(application.MobileNo))
+				{
+
+					result = await _emailService.SendSMSAsync(application.ApplicantUserId, "Your OneTime Password", message);
+					if (result)
+					{
+						//isVerifying = true;
+						await DialogHelper.ShowInfo("Onetime Password sent to your Phone!");
+						isDisableVerifyButton = false;
+					}
+				}
+				else
+				{
+					await DialogHelper.ShowError("Please Enter your Mobile No!");
+				}
+			}
+		}
+		else
+		{
+			await DialogHelper.ShowError("User not found!");
+		}
+
+
+	}
+	private async void VerifyForgetAccount()
+	{
+		if (userEnteredPassword == SentPassword)
+		{
+			application.Password = userEnteredPassword;
+			application.RegisterMode = 3;//for reseting password
+			application = _requisition.RegisterApplicant(application);
+			if (string.IsNullOrEmpty(application.ErrorMsg))
+			{
+				await DialogHelper.ShowSuccess("Account reset successfull!");
+				nav.NavigateTo("/login", true);
+			}
+			else
+			{
+				await DialogHelper.ShowError(application.ErrorMsg);
+			}
+		}
+		else
+		{
+			await DialogHelper.ShowError("Invalid verification Password!");
+		}
+	}
+	bool isShowForget;
+	InputType forgetPasswordInput = InputType.Password;
+	string forgetPasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+	void ForgetButtonTestclick()
+	{
+		@if (isShowForget)
+		{
+			isShowForget = false;
+			forgetPasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+			forgetPasswordInput = InputType.Password;
+		}
+		else
+		{
+			isShowForget = true;
+			forgetPasswordInputIcon = Icons.Material.Filled.Visibility;
+			forgetPasswordInput = InputType.Text;
+		}
+	}
+	//forget password
+}

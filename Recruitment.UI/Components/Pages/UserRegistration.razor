@@ -1,0 +1,199 @@
+﻿@page "/userregistration"
+@using Recruitment.BLL.Entity
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IRequisitionRepo _requisition;
+@inject IEmailService _emailService;
+@using System.Text.RegularExpressions;
+@using Recruitment.BLL.IRecruitmentService
+@using Recruitment.BLL.RecruitmentService
+
+<PageTitle>Registration</PageTitle>
+<div style="min-height: 100vh; background-image: url('/Image/technology-7086601.jpg'); background-size: cover; background-position: center; padding-top: 10vh;"
+class="d-flex justify-content-center align-items-start">
+	<MudPaper Elevation="3" Class="pa-6 mx-auto mt-12" Style="max-width: 500px;">
+		<MudText Typo="Typo.h5" Align="Align.Center" Class="mb-4">Create Your Account</MudText>
+
+		<MudForm @ref="_formUserRegistraion">
+			<MudGrid GutterSize="3">
+
+				<MudItem xs="12">
+					<MudTextField Label="Full Name"
+					@bind-Value="application.Name"
+					Required="true"
+					MaxLength="30" />
+				</MudItem>
+				<MudItem xs="12">
+					<MudTextField Label="Email Address"
+					@bind-Value="application.Email"
+					MaxLength="30"
+					Immediate="true"
+					OnBlur="@(() => ValidateEmail(application.Email))" />
+				</MudItem>
+				<MudItem xs="12">
+					<MudTextField Label="Mobile Number"
+					@bind-Value="application.MobileNo"
+					Required="true"
+					MaxLength="11" />
+				</MudItem>
+				@if (isCreateAccountClicked == false)
+				{
+					<MudItem xs="12" class="mt-4">
+						<MudButton Variant="Variant.Filled"
+						Color="Color.Primary"
+						FullWidth="true"
+						OnClick="Register">
+							<span>Create Account</span>
+						</MudButton>
+					</MudItem>}
+				@if (showVerificationOptions && !isVerifying)
+				{
+					<MudItem xs="12" md="6">
+						<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => SendVerification("email"))" FullWidth="true">
+							Verify via Email
+						</MudButton>
+					</MudItem>
+					<MudItem xs="12" md="6">
+						<MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@(() => SendVerification("mobile"))" FullWidth="true">
+							Verify via Mobile
+						</MudButton>
+					</MudItem>
+				}
+				else if (isVerifying)
+				{
+					<MudItem xs="12" md="8">
+						<MudTextField @bind-Value="userEnteredPassword" Label="Enter Verification Code" InputType="@PasswordInput" Adornment="Adornment.End"
+						AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="ButtonTestclick" AdornmentAriaLabel="Show Password" MaxLength="20" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="VerifyAccount" FullWidth="true">
+							Verify
+						</MudButton>
+					</MudItem>
+				}
+
+				<MudItem xs="12" class="mt-2">
+					<MudDivider />
+				</MudItem>
+				<MudItem xs="12">
+					<MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnSignIn" FullWidth="true">
+						Already have an account? Sign In
+					</MudButton>
+				</MudItem>
+			</MudGrid>
+		</MudForm>
+	</MudPaper>
+</div>
+@code {
+	[Inject] IDialogService DialogService { get; set; }
+	private string SentPassword { get; set; }
+	private Application application = new Application();
+	private MudForm _formUserRegistraion;
+	private bool isValid = false;
+	private bool isSubmitting = false;
+	private bool isCreateAccountClicked = false;
+	private bool showVerificationOptions = false;
+	private bool isVerifying = false;
+	private string selectedVerificationMethod = "";
+	private string userEnteredPassword = "";
+
+	private async Task Register()
+	{
+		await _formUserRegistraion.Validate();
+
+		if (_formUserRegistraion.IsValid)
+		{
+			isCreateAccountClicked = true;
+			showVerificationOptions = true;
+		}
+		else
+		{
+			await DialogHelper.ShowError("Please Enter all the required fields!");
+		}
+
+	}
+
+	private void OnSignIn()
+	{
+		nav.NavigateTo("/login", true);
+	}
+
+	private async Task ValidateEmail(string email)
+	{
+		string regex = @"^[^@\s]+@[^@\s]+\.(com|net|org|gov)$";
+		bool isMatched = Regex.IsMatch(email, regex, RegexOptions.IgnoreCase);
+
+		if (!isMatched)
+		{
+			application.Email = "";
+			await DialogHelper.ShowError("Please enter a valid Email Address!");
+		}
+	}
+	private async void VerifyAccount()
+	{
+		if (userEnteredPassword == SentPassword)
+		{
+			application.Password = userEnteredPassword;
+			application.RegisterMode = 1;//for first time registering
+			application = _requisition.RegisterApplicant(application);
+			if (string.IsNullOrEmpty(application.ErrorMsg))
+			{
+				await DialogHelper.ShowSuccess("Account created successfully!");
+				nav.NavigateTo("/login", true);
+			}
+			else
+			{
+				await DialogHelper.ShowError(application.ErrorMsg);
+			}
+		}
+		else
+		{
+			await DialogHelper.ShowError("Invalid verification Password!");
+		}
+	}
+	private async Task SendVerification(string method)
+	{
+		selectedVerificationMethod = method;
+		SentPassword = _emailService.GenerateRandomPassword(6);
+		bool result = false;
+		string message = $"<p>Your verification Password is: <strong>{SentPassword}</strong></p>";
+
+		if (method == "email")
+		{
+			result = await _emailService.SendEmailAsync(application.Email, "Your OneTime Password", message);
+			if (result)
+			{
+				isVerifying = true;
+				await DialogHelper.ShowInfo("Onetime Password sent to your Email!");
+			}
+		}
+		else if (method == "mobile")
+		{
+			// TODO: Send SMS to application.MobileNo
+			result = await _emailService.SendSMSAsync(application.MobileNo, "Your OneTime Password", message);
+			if (result)
+			{
+				isVerifying = true;
+				await DialogHelper.ShowInfo("Onetime Password sent to your Phone!");
+			}
+		}	
+	}
+	bool isShow;
+	InputType PasswordInput = InputType.Password;
+	string PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+	void ButtonTestclick()
+	{
+		@if (isShow)
+		{
+			isShow = false;
+			PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+			PasswordInput = InputType.Password;
+		}
+		else
+		{
+			isShow = true;
+			PasswordInputIcon = Icons.Material.Filled.Visibility;
+			PasswordInput = InputType.Text;
+		}
+	}
+}
+

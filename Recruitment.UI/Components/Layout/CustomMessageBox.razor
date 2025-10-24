@@ -1,0 +1,30 @@
+﻿<MudDialog MaxWidth="MaxWidth.ExtraSmall" FullWidth="true">
+    <DialogContent>
+        <div class="p-3 d-flex flex-column" style="gap: 0.75rem;">
+            <MudText Typo="Typo.subtitle1" Color="@TitleColor" Class="fw-bold">@Title</MudText>
+            <MudDivider />
+            <MudText Typo="Typo.body2">@Message</MudText>
+            <div class="d-flex justify-content-end mt-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CloseDialog" Style="min-width: 80px;">OK</MudButton>
+            </div>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter] public string Title { get; set; }
+    [Parameter] public string Message { get; set; }
+
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    Color TitleColor => Title switch
+    {
+        "Error" => Color.Error,
+        "Warning" => Color.Warning,
+        "Info" => Color.Info,
+        "Success" => Color.Success,
+        _ => Color.Primary
+    };
+
+    void CloseDialog() => MudDialog.Close(DialogResult.Ok(true));
+}

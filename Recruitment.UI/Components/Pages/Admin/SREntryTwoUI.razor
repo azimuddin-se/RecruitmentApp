@@ -1,0 +1,1300 @@
+﻿@page "/recruitapp"
+@using Recruitment.BLL.Entity
+@using Recruitment.DAL.IRecruitmentRepo
+@using System.Configuration
+@using System.Text.RegularExpressions
+@inject ISR_ManagementRepo _ManagementRepo
+@inject IWebHostEnvironment _webHostEnvironment;
+@inject IJSRuntime _jsRunTime;
+@inject ResizeImg ResizeImgService;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Recruitment</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="pa-2">
+	<MudPaper Class="pa-2" Elevation="10" Color="Color.Surface">
+
+		<!-- Registration Form -->
+		<MudForm @ref="personalForm" Model="employee">
+			<MudForm @ref="perInfoForm" Model="employee">
+				<!-- Personal Information Section -->
+				<MudPaper Class="pa-2 mb-2" Elevation="2" Color="Color.Primary" Style="opacity: 0.9;">
+					<MudText Typo="Typo.h6" Color="Color.Inherit">
+						📝 Personal Information
+					</MudText>
+				</MudPaper>
+
+				<MudGrid Spacing="1">
+					<!-- Row 1 -->
+					@* <MudItem xs="12" md="4">
+					<MudTextField Value="employee.MOBILE"
+								  Label="Mobile Number"
+								  Variant="Variant.Outlined"
+								  Clearable="true"
+								  Margin="Margin.Dense"
+								  MaxLength="11"
+								  Required="true"
+								  For="@(() => employee.MOBILE)"
+								  Immediate="true"
+								  ValueChanged="@((string value)=>OnMobileNumberChange(value))" />
+				</MudItem> *@
+					<MudItem xs="12" md="4">
+						<MudTextField Value="@employee.MOBILE"
+						Label="Mobile Number"
+						Variant="Variant.Outlined"
+						Clearable="true"
+						Margin="Margin.Dense"
+						MaxLength="11"
+						Required="true"
+						For="@(() => employee.MOBILE)"
+						Immediate="true"
+						InputType="InputType.Text"
+						OnInput="@OnMobileInput"
+						ValueChanged="@((string value)=>OnMobileNumberChange(value))"
+						Validation="@(new Func<string, IEnumerable<string>>(ValidateMobileNumber))" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.EMPLOYEENAME"
+						Label="Employee Name"
+						Variant="Variant.Outlined"
+						Clearable="true"
+						MaxLength="30"
+						Margin="Margin.Dense"
+						Required="true"
+						For="@(() => employee.EMPLOYEENAME)"
+						Immediate="true" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.FatherName"
+						Label="Father Name"
+						Variant="Variant.Outlined"
+						Clearable="true"
+						MaxLength="30"
+						Margin="Margin.Dense"
+						Required="true"
+						For="@(() => employee.FatherName)"
+						Immediate="true" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.MotherName"
+						Label="Mother Name"
+						Variant="Variant.Outlined"
+						Clearable="true"
+						MaxLength="30"
+						Required="true"
+						Margin="Margin.Dense"
+						For="@(() => employee.MotherName)"
+						Immediate="true" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudSelect @bind-Value="employee.RELIGIONID"
+						Label="Religion"
+						Clearable="true"
+						Margin="Margin.Dense"
+						Variant="Variant.Outlined"
+						Required="true"
+						For="@(() => employee.RELIGIONID)">
+							@foreach (var religion in ReligionList)
+							{
+								<MudSelectItem Value="@religion.Value">@religion.Label</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+
+					<!-- Row 2 -->
+					<MudItem xs="12" md="4">
+						<MudSelect @bind-Value="employee.GENDERID"
+						Label="Gender"
+						Margin="Margin.Dense"
+						Variant="Variant.Outlined"
+						Required="true"
+						For="@(() => employee.GENDERID)">
+							@foreach (var gender in GenderList)
+							{
+								<MudSelectItem Value="@gender.Value">@gender.Label</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudSelect @bind-Value="employee.MARITALSTATUS"
+						Label="Marital Status"
+						Variant="Variant.Outlined"
+						Margin="Margin.Dense"
+						Required="true"
+						For="@(() => employee.MARITALSTATUS)">
+							@foreach (var martstatus in MaritalStatusList)
+							{
+								<MudSelectItem Value="@martstatus.Value">@martstatus.Label</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudSelect @bind-Value="employee.BLOODGROUP"
+						Label="Blood Group"
+						Variant="Variant.Outlined"
+						Margin="Margin.Dense"
+						Required="true"
+						For="@(() => employee.BLOODGROUP)">
+							@foreach (var blGroup in BloodGroupList)
+							{
+								<MudSelectItem Value="@blGroup.Value">@blGroup.Label</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+
+					<!-- Row 3 -->
+					@* <MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.NATIONALITYID"
+							   Label="Nationality"
+							   Variant="Variant.Outlined"
+							   Margin="Margin.Dense"
+							   For="@(() => employee.NATIONALITYID)">
+						@foreach (var nationality in NationalityList)
+						{
+							<MudSelectItem Value="@nationality.Value">@nationality.Label</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem> *@
+					<MudItem xs="12" md="4">
+						<MudDatePicker Class="compact-field"
+						Label="Date Of Birth"
+						Editable="true" @bind-Date="employee.DOB"
+						Mask="@(new DateMask("dd/MM/yyyy"))"
+						Margin="Margin.Dense"
+						Required="true"
+						DateFormat="dd/MM/yyyy" Placeholder="en-US Date" Variant="Variant.Outlined" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.NID"
+						Label="National ID"
+						Variant="Variant.Outlined"
+						Clearable="true"
+						Margin="Margin.Dense"
+						MaxLength="17"
+						Required="true"
+						For="@(() => employee.NID)"
+						Immediate="true"
+						Validation="@(new Func<string, IEnumerable<string>>(ValidateNumber))" />
+						@* @onkeydown="@(e => _jsRunTime.InvokeVoidAsync("preventNonNumericInput", e))" 
+									   InputAttributes="@(new Dictionary<string, object> { { "onkeydown", "preventNonNumericInput(event)" } })"
+								   *@
+					</MudItem>
+
+					<!-- Row 4 -->
+
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.BMOBILE"
+						Label="Bkash Number"
+						Variant="Variant.Outlined"
+						Margin="Margin.Dense"
+						MaxLength="11"
+						Required="true"
+						Clearable="true"
+						For="@(() => employee.BMOBILE)"
+						Immediate="true"
+						OnInput="@OnMobileInput"
+						Validation="@(new Func<string, IEnumerable<string>>(ValidateMobileNumber))" />
+					</MudItem>
+					<MudItem xs="12" md="4">
+						<MudTextField @bind-Value="employee.Email"
+						Label="Email"
+						Variant="Variant.Outlined"
+						Margin="Margin.Dense"
+						MaxLength="30"
+						Clearable="true"
+						For="@(() => employee.Email)"
+						Immediate="true" />
+					</MudItem>
+				</MudGrid>
+			</MudForm>
+			<!-- Address Information Section -->
+			<MudPaper Class="pa-2 mb-2 mt-2" Elevation="2" Color="Color.Info" Style="opacity: 0.9;">
+				<MudText Typo="Typo.h6" Color="Color.Inherit">
+					🏠 Address Information
+				</MudText>
+			</MudPaper>
+
+			<MudGrid Spacing="1">
+				<!-- Permanent Address -->
+				<MudItem xs="12">
+					<MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-1">
+						Permanent Address
+					</MudText>
+				</MudItem>
+
+				<!-- Row 5 -->
+				<MudItem xs="12" md="4">
+					<MudSelect Value="employee.PER_DISTRICTID"
+					Label="District"
+					Margin="Margin.Dense"
+					Required="true"
+					Variant="Variant.Outlined"
+					For="@(() => employee.PER_DISTRICTID)"
+					ValueChanged="@((int? value)=> GetAllThanaByDistrictID(value))">
+						@foreach (var PerDistrict in listOfDistrict)
+						{
+
+							<MudSelectItem Value="@PerDistrict.Id">@PerDistrict.Name</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.PER_THANAID"
+					Label="Thana"
+					Margin="Margin.Dense"
+					Variant="Variant.Outlined"
+					Required="true"
+					For="@(() => employee.PER_THANAID)">
+						@foreach (var PerThana in listOfThana)
+						{
+
+							<MudSelectItem Value="@PerThana.Id">@PerThana.Name</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.PER_MANENTPOSTCODE"
+					Label="Post Code"
+					Variant="Variant.Outlined"
+					Margin="Margin.Dense"
+					MaxLength="4"
+					Clearable="true"
+					Required="true"
+					For="@(() => employee.PER_MANENTPOSTCODE)"
+					Immediate="true" />
+				</MudItem>
+
+				<!-- Row 6 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.PER_ADDRESS"
+					Label="Full Address"
+					Variant="Variant.Outlined"
+					Margin="Margin.Dense"
+					MaxLength="50"
+					Clearable="true"
+					Required="true"
+					For="@(() => employee.PER_ADDRESS)"
+					Immediate="true" />
+				</MudItem>
+				<!-- Present Address -->
+				<MudItem xs="12" Class="mt-2">
+					<MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mb-1">
+						Present Address
+					</MudText>
+				</MudItem>
+
+				<!-- Row 7 -->
+				@* <MudItem xs="12" md="3">
+					<MudSelect @bind-Value="employee.PRE_DISTRICTID"
+							   Label="District"
+							   Margin="Margin.Dense"
+							   Variant="Variant.Outlined"
+							   For="@(() => employee.PRE_DISTRICTID)">
+						@foreach (var PreDistrict in listOfDistrict)
+						{
+
+							<MudSelectItem Value="@PreDistrict.Id">@PreDistrict.Name</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="3">
+					<MudSelect @bind-Value="employee.PRE_THANAID"
+							   Label="Thana"
+							   Margin="Margin.Dense"
+							   Variant="Variant.Outlined"
+							   For="@(() => employee.PRE_THANAID)">
+						@foreach (var PreThana in PreThanaList)
+						{
+
+							<MudSelectItem Value="@PreThana.Value">@PreThana.Label</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem> *@
+				@* <MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.PRE_POSTCODE"
+								  Label="Post Code"
+								  Variant="Variant.Outlined"
+								  Clearable="true"
+								  Margin="Margin.Dense"
+								  MaxLength="30"
+								  For="@(() => employee.PRE_POSTCODE)"
+								  Immediate="true" />
+				</MudItem> *@
+
+				<!-- Row 8 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.PRE_ADDRESS"
+					Label="Full Address"
+					Variant="Variant.Outlined"
+					Margin="Margin.Dense"
+					MaxLength="50"
+					Clearable="true"
+					For="@(() => employee.PRE_ADDRESS)"
+					Immediate="true" />
+				</MudItem>
+
+
+
+
+			</MudGrid>
+
+			<!-- Educational Information Section -->
+			<MudPaper Class="pa-2 mb-2 mt-2" Elevation="2" Color="Color.Success" Style="opacity: 0.9;">
+				<MudText Typo="Typo.h6" Color="Color.Inherit">
+					🎓 Educational Information(Last)
+				</MudText>
+			</MudPaper>
+
+			<MudGrid Spacing="1">
+				<!-- Row 9 -->
+				<MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.EXAMID"
+					Label="Exam"
+					Variant="Variant.Outlined"
+					Margin="Margin.Dense"
+					Required="true"
+					For="@(() => employee.EXAMID)">
+						@foreach (var exam in ExamList)
+						{
+
+							<MudSelectItem Value="@exam.Value">@exam.Label</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.BOARD"
+					Label="Board/Institute"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="40"
+					Required="true"
+					For="@(() => employee.BOARD)"
+					Immediate="true" />
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.SUBJECT"
+					Label="Subject"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="30"
+					Required="true"
+					For="@(() => employee.SUBJECT)"
+					Immediate="true" />
+				</MudItem>
+
+				@* <!-- Row 10 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.ROLLNO"
+								  Label="Roll No *"
+								  Variant="Variant.Outlined"
+								  Clearable="true"
+								  Margin="Margin.Dense"
+								  MaxLength="30"
+								  For="@(() => employee.ROLLNO)"
+								  Immediate="true" />
+				</MudItem> *@
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.PASSYEAR"
+					Label="Passing Year"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="4"
+					Required="true"
+					For="@(() => employee.PASSYEAR)"
+					Immediate="true"
+					Validation="@(new Func<string, IEnumerable<string>>(ValidateNumber))" />
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.GPA"
+					Label="GPA"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="4"
+					Required="true"
+					For="@(() => employee.GPA)"
+					Immediate="true"
+					Validation="@(new Func<string, IEnumerable<string>>(ValidateGPA))" />
+				</MudItem>
+
+				@* <!-- Row 11 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.GRADE"
+								  Label="Grade"
+								  Variant="Variant.Outlined"
+								  Clearable="true"
+								  Margin="Margin.Dense"
+								  MaxLength="30"
+								  For="@(() => employee.GRADE)"
+								  Immediate="true" />
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.EQUIVALENT"
+								  Label="Equivalent"
+								  Variant="Variant.Outlined"
+								  Clearable="true"
+								  Margin="Margin.Dense"
+								  MaxLength="30"
+								  For="@(() => employee.EQUIVALENT)"
+								  Immediate="true" />
+				</MudItem> *@
+			</MudGrid>
+
+			<!-- Nominee Information Section -->
+			<MudPaper Class="pa-2 mb-2 mt-2" Elevation="2" Color="Color.Warning" Style="opacity: 0.9;">
+				<MudText Typo="Typo.h6" Color="Color.Inherit">
+					👥 Nominee Information
+				</MudText>
+			</MudPaper>
+
+			<MudGrid Spacing="1">
+				<!-- Row 12 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.NNAME"
+					Label="Nominee Name"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="30"
+					Required="true"
+					For="@(() => employee.NNAME)"
+					Immediate="true" />
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.NFATHERNAME"
+					Label="Nominee Father Name"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="30"
+					Required="true"
+					For="@(() => employee.NFATHERNAME)"
+					Immediate="true" />
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.NRELATIONID"
+					Label="Relation"
+					Margin="Margin.Dense"
+					Variant="Variant.Outlined"
+					Required="true"
+					For="@(() => employee.NRELATIONID)">
+						@foreach (var NomnRelation in NomnRelationList)
+						{
+
+							<MudSelectItem Value="@NomnRelation.Value">@NomnRelation.Label</MudSelectItem>
+						}
+
+					</MudSelect>
+				</MudItem>
+
+				<!-- Row 13 -->
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.NPHONENO"
+					Label="Nominee Phono No"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="11"
+					For="@(() => employee.NPHONENO)"
+					Immediate="true"
+					OnInput="@OnMobileInput"
+					Validation="@(new Func<string, IEnumerable<string>>(ValidateMobileNumber))" />
+				</MudItem>
+			</MudGrid>
+
+			<MudPaper Class="pa-2 mb-2 mt-2" Elevation="2" Color="Color.Secondary" Style="opacity: 0.9;">
+				<MudText Typo="Typo.h6" Color="Color.Inherit">
+					🏢 Office Information
+				</MudText>
+			</MudPaper>
+			<MudGrid Spacing="1">
+				<MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.SECTIONID"
+					Label="Section"
+					Margin="Margin.Dense"
+					Variant="Variant.Outlined"
+					Required="true"
+					For="@(() => employee.SECTIONID)">
+						@foreach (var busection in listOfSection)
+						{
+							<MudSelectItem Value="@busection.SectionID">@busection.SectionName</MudSelectItem>
+						}
+
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudSelect @bind-Value="employee.ZONEID"
+					Label="Zone"
+					Margin="Margin.Dense"
+					Required="true"
+					Variant="Variant.Outlined"
+					For="@(() => employee.ZONEID)">
+						@foreach (var zone in listOfZone)
+						{
+							<MudSelectItem Value="@zone.ZoneId">@zone.ZoneName</MudSelectItem>
+						}
+					</MudSelect>
+				</MudItem>
+				<MudItem xs="12" md="4">
+					<MudTextField @bind-Value="employee.STAFFID"
+					Label="Staff ID"
+					Variant="Variant.Outlined"
+					Clearable="true"
+					Margin="Margin.Dense"
+					MaxLength="10"
+					TextChanged="OnStaffIdChange"
+					For="@(() => employee.STAFFID)"
+					Immediate="true" />
+					@* ValueChanged="@((string value)=>OnStaffIdChange(value))" *@
+				</MudItem>
+			</MudGrid>
+
+			<!-- Upload File Section -->
+			<MudPaper Class="pa-2 mb-2 mt-2" Elevation="2" Color="Color.Secondary" Style="opacity: 0.9;">
+				<MudText Typo="Typo.h6" Color="Color.Inherit">
+					📁 Upload Files
+				</MudText>
+			</MudPaper>
+			@* 💼 Job Information *@
+			<MudGrid Spacing="1" Justify="Justify.Center">
+				<MudItem xs="12" md="4">
+					<MudPaper Class="d-flex flex-column align-center pa-4" Elevation="1" Height="100%">
+						<MudButton Variant="Variant.Filled"
+						Color="Color.Primary"
+						StartIcon="@Icons.Material.Filled.CameraAlt"
+						OnClick="OpenCameraForPhoto"
+						Size="Size.Small"
+						Disabled="isDisableCapPhoto"
+						Class="mb-2 w-100">
+							Take Photo with Camera
+						</MudButton>
+
+						@* <InputFile id="photoCameraInput"
+								   accept="image/*"
+								   capture="user"
+								   style="display: none;"
+								   OnChange="@(async () => await _jsRunTime.InvokeVoidAsync("uploadPhoto", _photoCameraInputElement, _dotNetObjectRef, employee.MOBILE))"
+								   @ref="_photoCameraInputElement" /> *@
+						@* <input id="photoCameraInput"
+							   type="file"
+							   accept="image/*"
+							   capture="user"
+							   style="display:none"
+							   @ref="_photoCameraInputElement"
+							   @onchange="@(async (e) => await OnPhotoChanged(e))" /> *@
+						<input id="photoCameraInput"
+						type="file"
+						accept="image/*"
+						capture="user"
+						style="display:none"
+						onchange="uploadPhotojs(this, @employee.MOBILE)" />
+
+						@if (!string.IsNullOrEmpty(photoPreview))
+						{
+							<MudPaper Class="pa-2 mt-2 text-center w-100" Elevation="0">
+
+								<MudImage Src="@photoPreview"
+								Alt="Captured Photo"
+								Height="150"
+								Width="200"
+								Class="rounded-lg" />
+							</MudPaper>
+						}
+					</MudPaper>
+				</MudItem>
+
+				<MudItem xs="12" md="4">
+					<MudPaper Class="d-flex flex-column align-center pa-4" Elevation="1" Height="100%">
+						<MudFileUpload T="IBrowserFile"
+						Accept=".png,.jpg,.jpeg"
+						FilesChanged="OnPhotoUpload"
+						MaxAllowedSize="10485760"
+						Class="w-100">
+							<!-- 10MB -->
+							<ActivatorContent>
+								<MudButton Variant="Variant.Filled"
+								Color="Color.Info"
+								StartIcon="@Icons.Material.Filled.Edit"
+								FullWidth="true"
+								Disabled="isDisablePassportSizePhoto"
+								Size="Size.Small">
+									Upload PassportSize Photo
+								</MudButton>
+							</ActivatorContent>
+						</MudFileUpload>
+
+						@if (!string.IsNullOrEmpty(PhotoIdPreview))
+						{
+							<MudPaper Class="pa-2 mt-2 text-center w-100" Elevation="0">
+								<MudImage Src="@PhotoIdPreview"
+								Alt="Photo ID"
+								Height="150"
+								Width="200"
+								Class="rounded-lg" />
+							</MudPaper>
+						}
+					</MudPaper>
+				</MudItem>
+
+				<MudItem xs="12" md="4">
+					<MudPaper Class="d-flex flex-column align-center pa-4" Elevation="1" Height="100%">
+						<MudFileUpload T="IBrowserFile"
+						Accept=".png,.jpg,.jpeg"
+						FilesChanged="OnSignatureUpload"
+						MaxAllowedSize="10485760"
+						Class="w-100">
+							<!-- 10MB -->
+							<ActivatorContent>
+								<MudButton Variant="Variant.Filled"
+								Color="Color.Info"
+								StartIcon="@Icons.Material.Filled.Edit"
+								FullWidth="true"
+								Disabled="isDisableSignaturePhoto"
+								Size="Size.Small">
+									Upload Signature
+								</MudButton>
+							</ActivatorContent>
+						</MudFileUpload>
+
+						@if (!string.IsNullOrEmpty(signaturePreview))
+						{
+							<MudPaper Class="pa-2 mt-2 text-center w-100" Elevation="0">
+								<MudImage Src="@signaturePreview"
+								Alt="Uploaded Signature"
+								Height="150"
+								Width="200"
+								Class="rounded-lg" />
+							</MudPaper>
+						}
+					</MudPaper>
+				</MudItem>
+			</MudGrid>
+
+			<!-- Submit Button -->
+			<MudGrid Class="mt-4" Spacing="2" Justify="Justify.Center">
+				<MudItem xs="12" md="6" lg="4">
+					<MudPaper Class="d-flex justify-center pa-3" Elevation="1">
+
+						<MudButton Variant="Variant.Filled"
+						Color="Color.Primary"
+						Size="Size.Small"
+						StartIcon="@Icons.Material.Filled.Save"
+						OnClick="SaveEmployee"
+						Disabled="isDisableSave"
+						Class="mx-2"
+						FullWidth="true">
+							@if (isLoading)
+							{
+								<MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" Class="mr-2" />
+							}
+							@btnsave
+						</MudButton>
+
+
+						<MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh"
+						OnClick="OnRefresh"
+						Class="mx-2"
+						FullWidth="true">
+							Refresh
+						</MudButton>
+					</MudPaper>
+				</MudItem>
+			</MudGrid>
+		</MudForm>
+
+	</MudPaper>
+</MudContainer>
+
+@code {
+	private DotNetObjectReference<SREntryTwoUI> _dotNetObjectRef;
+	private ElementReference _photoCameraInputElement;
+	string btnsave;
+	private SR_RECTempEmployee employee = new SR_RECTempEmployee();
+	private MudForm personalForm;
+	private MudForm perInfoForm;
+	private bool isLoading = false;
+	private bool isDisableSave = false;
+	private bool isDisableCapPhoto = true;
+	private bool isDisablePassportSizePhoto = false;
+	private bool isDisableSignaturePhoto = false;
+	private readonly Regex bangladeshiMobileRegex = new Regex(@"^01[3-9]\d{8}$");
+	private readonly Regex NumberWithDecimalInputRegex = new Regex(@"^\d+(\.\d+)?$");
+	private readonly Regex OnlyNumberInputRegex = new Regex(@"^\d*$");
+
+	private string photoPreview = string.Empty;
+	private string signaturePreview = string.Empty;
+	private string PhotoIdPreview = string.Empty;
+	// Define your upload directories
+
+	private readonly string signatureUploadPath = "UploadedFiles/Signature";
+	private readonly string photoUploadPath = "UploadedFiles/Photo";
+	private readonly string LivePhotoUploadPath = "UploadedFiles/LivePhoto";
+	private IJSObjectReference? _jsModule;
+
+	List<SRZone> listOfZone = new List<SRZone>();
+	public class CommonDropdown
+	{
+		public string Value { get; set; }
+		public string Label { get; set; }
+	}
+	private List<CommonDropdown> ReligionList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Islam" },
+		new CommonDropdown { Value = "2", Label="Hindu" },
+		new CommonDropdown { Value = "3", Label="Christian" },
+		new CommonDropdown { Value = "4", Label="Buddhist" },
+		new CommonDropdown { Value = "5", Label="Other" },
+	};
+	List<SR_Section> listOfSection = new List<SR_Section>();
+
+
+	private List<CommonDropdown> ExamList = new()
+	{
+		new CommonDropdown { Value = "4", Label = "SSC" },
+		new CommonDropdown { Value = "5", Label = "HSC" },
+		new CommonDropdown { Value = "20", Label = "ALIM" },
+		//new CommonDropdown { Value = "20", Label = "KAMIL" },
+		new CommonDropdown { Value = "19", Label = "DAKHIL" },
+		new CommonDropdown { Value = "21", Label = "FAZIL" },
+		new CommonDropdown { Value = "6", Label = "Diploma" },
+		new CommonDropdown { Value = "7", Label = "Bachelor/Honors" },
+		new CommonDropdown { Value = "8", Label = "Masters" },
+		new CommonDropdown { Value = "12", Label = "BSc" },
+		new CommonDropdown { Value = "13", Label = "MSc" },
+		new CommonDropdown { Value = "14", Label = "BA" },
+		new CommonDropdown { Value = "16", Label = "BBA" },
+		new CommonDropdown { Value = "17", Label = "MBA" },
+		new CommonDropdown { Value = "18", Label = "BSS" },
+		new CommonDropdown { Value = "23", Label = "MA" },
+		new CommonDropdown { Value = "26", Label = "MSS" },
+		new CommonDropdown { Value = "30", Label = "BEd" }
+	};
+	private List<CommonDropdown> NomnRelationList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Father" },
+		new CommonDropdown { Value = "2", Label = "Mother" },
+		new CommonDropdown { Value = "3", Label = "Brother" },
+		new CommonDropdown { Value = "4", Label = "Sister" },
+		new CommonDropdown { Value = "5", Label = "Spouse" },
+		new CommonDropdown { Value = "6", Label = "Child" },
+		new CommonDropdown { Value = "7", Label = "Uncle" },
+		new CommonDropdown { Value = "8", Label = "Aunty" }
+	};
+
+	private List<CommonDropdown> GenderList = new()
+	{
+		new CommonDropdown { Value = "1", Label = "Male" },
+		new CommonDropdown { Value = "2", Label = "Female" },
+		new CommonDropdown { Value = "3", Label = "Common" },
+		new CommonDropdown { Value = "4", Label = "Others" },
+	};
+	private List<CommonDropdown> BloodGroupList = new()
+	{
+		new CommonDropdown { Value = "N/A", Label = "N/A" },
+		new CommonDropdown { Value = "A+", Label = "A+" },
+		new CommonDropdown { Value = "A-", Label = "A-" },
+		new CommonDropdown { Value = "B+", Label = "B+" },
+		new CommonDropdown { Value = "B-", Label = "B-" },
+		new CommonDropdown { Value = "AB+", Label = "AB+" },
+		new CommonDropdown { Value = "AB-", Label = "AB-" },
+		new CommonDropdown { Value = "O+", Label = "O+" },
+		new CommonDropdown { Value = "O-", Label = "O-" }
+	};
+	private List<CommonDropdown> MaritalStatusList = new()
+	{
+		new CommonDropdown { Value = "Unmarried", Label="Unmarried" },
+		new CommonDropdown { Value = "Married", Label="Married" },
+		new CommonDropdown { Value = "Divorced", Label="Divorced" },
+		new CommonDropdown { Value = "Widowed", Label="Widowed" },
+		new CommonDropdown { Value = "Separated", Label="Separated" },
+	};
+	List<Thana> listOfThana = new List<Thana>();
+	List<District> listOfDistrict = new List<District>();
+	protected override async Task OnInitializedAsync()
+	{
+		btnsave = "Save";
+		_dotNetObjectRef = DotNetObjectReference.Create(this);
+		// Set default values if needed
+		employee.isAdd = true; // Set to true for new registration
+		isDisableCapPhoto = true;
+		isDisablePassportSizePhoto = true;
+		isDisableSignaturePhoto = true;
+		_sessionService.SetItemAsync("SRENTRY", 3);
+		listOfZone = await _ManagementRepo.GetZoneList();
+		listOfSection = await _ManagementRepo.GetSectionList();
+		listOfDistrict = await _ManagementRepo.GetDistrictList();
+		//		listOfThana = _ManagementRepo.GetThanaList();
+
+	}
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			await _jsRunTime.InvokeVoidAsync("setBlazorComponentReference", _dotNetObjectRef);
+			// Initialize the JavaScript camera handler
+			//await _jsRunTime.InvokeVoidAsync("initializePhotoCameraHandler", _dotNetHelper);
+		}
+	}
+
+	private async Task SaveEmployee()
+	{
+		await personalForm.Validate();
+
+		if (!personalForm.IsValid)
+		{
+			Snackbar.Add("Please complete all required fields!", Severity.Error);
+			return;
+		}
+		//StateHasChanged();
+		try
+		{
+			// ✅ Check if required uploads are done
+			if (string.IsNullOrEmpty(employee.PHOTO))
+			{
+				Snackbar.Add("Please upload PassportSize Photo.", Severity.Error);
+				return;
+			}
+
+			if (string.IsNullOrEmpty(employee.SIGNATURE))
+			{
+				Snackbar.Add("Please upload your Signature.", Severity.Error);
+				return;
+			}
+
+			if (string.IsNullOrEmpty(employee.LivePhoto))
+			{
+				Snackbar.Add("Please capture your Live Photo.", Severity.Error);
+				return;
+			}
+			var result = await _ManagementRepo.SaveSRTempEmployee(employee);
+
+			if (!string.IsNullOrEmpty(result.ID))
+			{
+				if(btnsave == "Submit")
+				{
+					Snackbar.Add($"Your Application has been submitted!", Severity.Success);
+				}
+				else
+				{
+					Snackbar.Add($"Your record has been saved successfully!", Severity.Success);
+				}
+				await OnRefresh();
+				//await personalForm.ResetAsync();
+			}
+			else
+			{
+				Snackbar.Add(result.ErrorMsg ?? "Registration failed. Please try again.", Severity.Error);
+			}
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add($"An error occurred: {ex.Message}", Severity.Error);
+		}
+		finally
+		{
+			isLoading = false;
+			StateHasChanged();
+		}
+	}
+	private async Task OnStaffIdFetch()
+	{
+		if (!string.IsNullOrEmpty(employee.STAFFID))
+		{
+			isDisableSave = true;
+			personalForm.Disabled = true;
+		}
+		else
+		{
+			isDisableSave = false;
+			personalForm.Disabled = false;
+		}
+	}
+	private async Task GetAllThanaByDistrictID(int? value)
+	{
+		employee.PER_DISTRICTID = value;
+		listOfThana = new List<Thana>();
+		employee.PER_THANAID = null;
+		listOfThana = await _ManagementRepo.GetThanaList(employee.PER_DISTRICTID);
+		//SavePersonalInfo();
+	}
+
+
+	private async Task OnSignatureUpload(IBrowserFile file)
+	{
+		try
+		{
+			if (file == null)
+			{
+				Snackbar.Add("No signature file selected", Severity.Error);
+				return;
+			}
+
+			// Keep your initial validation
+			if (file.Size > 10 * 1024 * 1024) // 10MB limit for the original file
+			{
+				Snackbar.Add("Signature file size should be less than 10MB", Severity.Error);
+				return;
+			}
+			var allowedExtensions = new[] { ".png", ".jpg", ".jpeg" };
+			var fileExtension = Path.GetExtension(file.Name).ToLower();
+			if (!allowedExtensions.Contains(fileExtension))
+			{
+				Snackbar.Add("Please upload PNG, JPG, or JPEG files only", Severity.Error);
+				return;
+			}
+
+			// --- REPLACEMENT LOGIC ---
+			// 1. Resize the image (e.g., to a max of 400x300 for a signature)
+			byte[] resizedImageBytes;
+			using (var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+			{
+				resizedImageBytes = await ResizeImgService.ResizeImageAsync(stream, 400, 300);
+			}
+
+			// 2. Use the resized bytes for everything
+			var fullSignaturePath = Path.Combine(_webHostEnvironment.WebRootPath, signatureUploadPath);
+			if (!Directory.Exists(fullSignaturePath))
+				Directory.CreateDirectory(fullSignaturePath);
+
+			string timestamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+			// Always save as .jpg because our resizer outputs JPEG
+			var signatureFileName = $"{employee.MOBILE}_Signature_{timestamp}.jpg";
+			var filePath = Path.Combine(fullSignaturePath, signatureFileName);
+
+			await File.WriteAllBytesAsync(filePath, resizedImageBytes);
+
+			// 3. Assign the resized data to your model and preview
+			employee.SignatureImage = resizedImageBytes;
+			employee.SIGNATURE = signatureFileName;
+			signaturePreview = $"/{Path.Combine(signatureUploadPath, signatureFileName).Replace("\\", "/")}";
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add($"Error uploading signature: {ex.Message}", Severity.Error);
+		}
+	}
+	private async Task OnPhotoUpload(IBrowserFile file)
+	{
+		try
+		{
+			if (file == null)
+			{
+				Snackbar.Add("No Photo file selected", Severity.Error);
+				return;
+			}
+
+			// Keep your initial validation
+			if (file.Size > 10 * 1024 * 1024) // 10MB limit for the original file
+			{
+				Snackbar.Add("Photo file size should be less than 10MB", Severity.Error);
+				return;
+			}
+			var allowedExtensions = new[] { ".png", ".jpg", ".jpeg" };
+			var fileExtension = Path.GetExtension(file.Name).ToLower();
+			if (!allowedExtensions.Contains(fileExtension))
+			{
+				Snackbar.Add("Please upload PNG, JPG, or JPEG files only", Severity.Error);
+				return;
+			}
+
+			// --- REPLACEMENT LOGIC ---
+			// 1. Resize the image (e.g., to a max of 1024x1024 for a photo)
+			byte[] resizedImageBytes;
+			using (var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+			{
+				resizedImageBytes = await ResizeImgService.ResizeImageAsync(stream, 1024, 1024);
+			}
+
+			// 2. Use the resized bytes for everything
+			var fullPhotoPath = Path.Combine(_webHostEnvironment.WebRootPath, photoUploadPath);
+			if (!Directory.Exists(fullPhotoPath))
+				Directory.CreateDirectory(fullPhotoPath);
+
+			string timestamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+			// Always save as .jpg because our resizer outputs JPEG
+			var photoFileName = $"{employee.MOBILE}_Photo_{timestamp}.jpg";
+			var filePath = Path.Combine(fullPhotoPath, photoFileName);
+
+			await File.WriteAllBytesAsync(filePath, resizedImageBytes);
+
+			// 3. Assign the resized data to your model and preview
+			employee.PhotoImage = resizedImageBytes;
+			employee.PHOTO = photoFileName;
+			PhotoIdPreview = $"/{Path.Combine(photoUploadPath, photoFileName).Replace("\\", "/")}";
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add($"Error uploading photo: {ex.Message}", Severity.Error);
+		}
+	}
+	private async Task OpenCameraForPhoto()
+	{
+		try
+		{
+			await _jsRunTime.InvokeVoidAsync("clickElement", "photoCameraInput");
+			//isDisableCapPhoto = true;
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add($"Error accessing camera: {ex.Message}", Severity.Error);
+			StateHasChanged();
+		}
+	}
+
+	private async Task HandlePhotoCapture(InputFileChangeEventArgs e)
+	{
+		try
+		{
+			var file = e.File;
+
+			if (file == null)
+			{
+				Snackbar.Add("No file selected", Severity.Error);
+				return;
+			}
+
+			// Check file size (max 10MB)
+			if (file.Size > 10 * 1024 * 1024)
+			{
+				Snackbar.Add("Photo size should be less than 10MB", Severity.Error);
+				return;
+			}
+
+			// Check file type
+			var allowedTypes = new[] { "image/jpeg", "image/png", "image/jpg" };
+			if (!allowedTypes.Contains(file.ContentType))
+			{
+				Snackbar.Add("Please upload JPEG or PNG images only", Severity.Error);
+				return;
+			}
+
+			// Create upload directory if it doesn't exist
+			var fullPhotoPath = Path.Combine(_webHostEnvironment.WebRootPath, LivePhotoUploadPath);
+			if (!Directory.Exists(fullPhotoPath))
+			{
+				Directory.CreateDirectory(fullPhotoPath);
+			}
+
+			// Generate unique filename
+			var fileExtension = Path.GetExtension(file.Name);
+			var photoFileName = $"{employee.MOBILE}_LivePhoto{fileExtension}";
+			var filePath = Path.Combine(fullPhotoPath, photoFileName);
+
+			// Save the file
+			using (var stream = new FileStream(filePath, FileMode.Create))
+			{
+				await file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(stream);
+			}
+
+			// Set database path (relative path for web access)
+			employee.LivePhoto = photoFileName; //Path.Combine(photoUploadPath, photoFileName).Replace("\\", "/");
+
+			// Set preview (you can use the saved file or base64 - here using saved file)
+			photoPreview = $"/{Path.Combine(LivePhotoUploadPath, photoFileName).Replace("\\", "/")}";
+
+			StateHasChanged();
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add($"Error capturing photo: {ex.Message}", Severity.Error);
+			StateHasChanged();
+		}
+	}
+
+
+	//string mobile = string.Empty;
+	private async Task OnMobileNumberChange(string value)
+	{
+		//mobile = value; // keep a backup of mobile number
+		employee.MOBILE = value;
+		btnsave = "Save";
+		if (employee.MOBILE.Length == 11)
+		{
+			isDisableCapPhoto = false;
+			isDisablePassportSizePhoto = false;
+			isDisableSignaturePhoto = false;
+			var existingEmployee = await _ManagementRepo.GetTempEmployeeByMobile(employee.MOBILE);
+			listOfThana = new List<Thana>();
+			employee.PER_THANAID = null;
+			listOfThana = await _ManagementRepo.GetThanaList(existingEmployee.PER_DISTRICTID);
+
+			if (!string.IsNullOrEmpty(existingEmployee.MOBILE))
+			{
+				employee = existingEmployee;
+
+				if (!string.IsNullOrEmpty(employee.LivePhoto))
+					photoPreview = $"/{Path.Combine(LivePhotoUploadPath, employee.LivePhoto).Replace("\\", "/")}";
+
+				if (!string.IsNullOrEmpty(employee.PHOTO))
+					PhotoIdPreview = $"/{Path.Combine(photoUploadPath, employee.PHOTO).Replace("\\", "/")}";
+
+				if (!string.IsNullOrEmpty(employee.SIGNATURE))
+					signaturePreview = $"/{Path.Combine(signatureUploadPath, employee.SIGNATURE).Replace("\\", "/")}";
+
+				await OnStaffIdFetch();
+			}
+			else
+			{
+				// No record found → keep entered mobile number and reset others
+				employee = new SR_RECTempEmployee
+					{
+						MOBILE = employee.MOBILE,
+						isAdd = true
+					};
+
+				// clear previews
+				photoPreview = string.Empty;
+				PhotoIdPreview = string.Empty;
+				signaturePreview = string.Empty;
+			}
+		}
+		else
+		{
+			isDisableCapPhoto = true;
+			isDisablePassportSizePhoto = true;
+			isDisableSignaturePhoto = true;
+		}
+		StateHasChanged();
+	}
+
+	public async Task OnRefresh()
+	{
+		employee = new SR_RECTempEmployee();
+		photoPreview = string.Empty;
+		PhotoIdPreview = string.Empty;
+		signaturePreview = string.Empty;
+	}
+	private void OnMobileInput(ChangeEventArgs e)
+	{
+		var input = e.Value?.ToString() ?? "";
+
+		// Remove all non-digit characters
+		var numbersOnly = new string(input.Where(char.IsDigit).ToArray());
+
+		// Limit to 11 characters
+		if (numbersOnly.Length > 11)
+		{
+			numbersOnly = numbersOnly.Substring(0, 11);
+		}
+
+		employee.MOBILE = numbersOnly;
+		StateHasChanged();
+	}
+
+	private IEnumerable<string> ValidateMobileNumber(string value)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			yield return "Mobile number is required";
+			yield break;
+		}
+
+		if (value.Length != 11)
+		{
+			yield return "Mobile number must be exactly 11 digits";
+			yield break;
+		}
+
+		if (!bangladeshiMobileRegex.IsMatch(value))
+		{
+			yield return "Please enter a valid mobile number (e.g., 017XXXXXXXX)";
+			yield break;
+		}
+	}
+
+
+
+	private IEnumerable<string> ValidateNumber(string value)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			yield return "required";
+			yield break;
+		}
+
+
+		if (!OnlyNumberInputRegex.IsMatch(value))
+		{
+			yield return "Please enter a valid number";
+			yield break;
+		}
+	}
+	private IEnumerable<string> ValidateGPA(string value)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			yield return "required";
+			yield break;
+		}
+
+
+		if (!NumberWithDecimalInputRegex.IsMatch(value))
+		{
+			yield return "Please enter a valid number";
+			yield break;
+		}
+	}
+	private async Task PreventNonNumericInputs(KeyboardEventArgs e)
+	{
+		await _jsRunTime.InvokeVoidAsync("preventNonNumericInput", e);
+	}
+
+
+	//new
+	private async Task OnPhotoChanged(ChangeEventArgs e)
+	{
+		await _jsRunTime.InvokeVoidAsync("uploadPhotojs", _photoCameraInputElement, _dotNetObjectRef, employee.MOBILE);
+	}
+	// JSInvokable method for showing an instant preview
+	[JSInvokable]
+	public void SetPhotoPreview(string base64Image)
+	{
+		photoPreview = base64Image;
+		if (base64Image.Contains(","))
+		{
+			string base64Imagenew = base64Image.Split(',')[1]; // remove "data:image/png;base64,"
+			employee.LiveImage = Convert.FromBase64String(base64Imagenew);
+		}
+
+		//employee.LiveImage = Convert.ToByte(base64Image);
+		StateHasChanged();
+	}
+
+	// JSInvokable method called by JS AFTER a successful upload
+	[JSInvokable]
+	public void UpdatePhotoPath(string fileName, string publicPath)
+	{
+		employee.LivePhoto = fileName;
+		photoPreview = publicPath; // Update preview to the final server path
+		StateHasChanged();
+	}
+
+	[JSInvokable]
+	public async Task ShowUploadError(string message)
+	{
+		Snackbar.Add(message, Severity.Error);
+		photoPreview = null; // Clear preview on error
+		StateHasChanged();
+	}
+
+	//new
+	public async Task OnStaffIdChange()
+	{
+		if (!string.IsNullOrEmpty(employee.STAFFID))
+		{
+			btnsave = "Submit";
+		}
+		else
+		{
+			btnsave = "Save";
+		}
+	}
+	public void Dispose()
+	{
+		_dotNetObjectRef?.Dispose();
+	}
+
+}

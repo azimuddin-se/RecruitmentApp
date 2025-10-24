@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35931.197
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Recruitment.DAL", "Recruitment.DAL\Recruitment.DAL.csproj", "{E97DD659-5921-49D7-9DAE-A4BA16FF0747}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Recruitment.BLL", "Recruitment.BLL\Recruitment.BLL.csproj", "{E8AB4429-94F9-642A-08D1-ABAF3235F6CE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Recruitment.UI", "Recruitment.UI\Recruitment.UI.csproj", "{F7B9EF14-9410-93E2-E2EA-8B7251E11A58}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SessionManager", "SessionManager\SessionManager.csproj", "{C474B55D-64C9-4180-8FD0-AC22C136DE75}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FactoryRecruitmentApp", "FactoryRecruitmentApp\FactoryRecruitmentApp.csproj", "{9F2A116F-462F-44BD-A8BA-6475E26BEF3B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SR_EntryAutomation.UI", "SR_EntryAutomation.UI\SR_EntryAutomation.UI.csproj", "{4BB0DACE-07CE-4B08-BA54-EBB4A05FFED2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E97DD659-5921-49D7-9DAE-A4BA16FF0747}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E97DD659-5921-49D7-9DAE-A4BA16FF0747}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E97DD659-5921-49D7-9DAE-A4BA16FF0747}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E97DD659-5921-49D7-9DAE-A4BA16FF0747}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E8AB4429-94F9-642A-08D1-ABAF3235F6CE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E8AB4429-94F9-642A-08D1-ABAF3235F6CE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E8AB4429-94F9-642A-08D1-ABAF3235F6CE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E8AB4429-94F9-642A-08D1-ABAF3235F6CE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7B9EF14-9410-93E2-E2EA-8B7251E11A58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7B9EF14-9410-93E2-E2EA-8B7251E11A58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7B9EF14-9410-93E2-E2EA-8B7251E11A58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7B9EF14-9410-93E2-E2EA-8B7251E11A58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C474B55D-64C9-4180-8FD0-AC22C136DE75}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C474B55D-64C9-4180-8FD0-AC22C136DE75}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C474B55D-64C9-4180-8FD0-AC22C136DE75}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C474B55D-64C9-4180-8FD0-AC22C136DE75}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F2A116F-462F-44BD-A8BA-6475E26BEF3B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F2A116F-462F-44BD-A8BA-6475E26BEF3B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F2A116F-462F-44BD-A8BA-6475E26BEF3B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F2A116F-462F-44BD-A8BA-6475E26BEF3B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4BB0DACE-07CE-4B08-BA54-EBB4A05FFED2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4BB0DACE-07CE-4B08-BA54-EBB4A05FFED2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4BB0DACE-07CE-4B08-BA54-EBB4A05FFED2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4BB0DACE-07CE-4B08-BA54-EBB4A05FFED2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8BB87B74-C60F-45F3-91B8-40C68AECDA7E}
+	EndGlobalSection
+EndGlobal

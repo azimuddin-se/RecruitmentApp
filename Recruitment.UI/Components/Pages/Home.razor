@@ -1,0 +1,83 @@
+﻿@page "/jobhome"
+@using Recruitment.BLL.Entity
+@using Recruitment.DAL.IRecruitmentRepo;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IRequisitionRepo _requisition;
+
+<PageTitle>Job Search</PageTitle>
+<div class="home-bg">
+	<div class="overlay">
+		<div class="container">
+			<div class="row g-3">
+				@foreach (var requisition in requisitionList)
+				{
+						<div class="col-12 col-md-6 col-lg-4">
+							<Card class="mud-shadow-4 h-100" style="padding: 0.75rem; border-radius: 12px;">
+								<CardBody class="d-flex flex-column justify-content-between h-100">
+									<div>
+										<CardTitle class="fs-6 fw-semibold mb-1" style="color: #b32d7d">@requisition.DesignationName</CardTitle>
+										<CardSubTitle class="text-muted small fst-italic mb-2">@requisition.ReqRemarks</CardSubTitle>
+
+										<div class="text-secondary small mb-2">
+											<div class="d-flex align-items-center mb-1">
+												<MudIcon Icon="@Icons.Material.Filled.Apartment" class="me-1" /> @requisition.BUName
+											</div>
+											<div class="d-flex align-items-center mb-1">
+												<MudIcon Icon="@Icons.Material.Filled.Place" class="me-1" /> @requisition.LocationName
+											</div>
+											<div class="d-flex align-items-center mb-1">
+												<MudIcon Icon="@Icons.Material.Filled.School" class="me-1" /> @requisition.ExamName
+											</div>
+										@if (requisition.ExperianceFlag == 1)
+										{
+												<div class="d-flex align-items-center mb-1">
+													<MudIcon Icon="@Icons.Material.Filled.Work" class="me-1" /> @requisition.Experienced
+												</div>
+										}
+										</div>
+									</div>
+
+									<div class="mt-2">
+										<CardText class="text-danger small">
+											<MudIcon Icon="@Icons.Material.Filled.Event" class="me-1" /> Deadline: @requisition.ApplyLastDate
+										</CardText>
+
+										<MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" class="mt-2" FullWidth="true"
+										@onclick="() => ShowRequisitionDetails(requisition.Id)">
+											Show Details
+										</MudButton>
+									</div>
+								</CardBody>
+							</Card>
+						</div>
+				}
+			</div>
+		</div>
+	</div>
+</div>
+
+@code {
+	List<Requisition> requisitionList = new List<Requisition>();
+	int CategoryId { get; set; }
+	string CategoryName { get; set; }
+	protected override async Task OnInitializedAsync()
+	{
+		//await _sessionService.ClearAsync();
+		CategoryId = await _sessionService.GetItemAsync<int>("CategoryId");
+		CategoryName = await _sessionService.GetItemAsync<string>("CategoryName");
+		GetRequisitionData();
+	}
+	private void GetRequisitionData()
+	{
+		requisitionList = _requisition.GetRequisitionData(CategoryId);
+
+	}
+	private void ShowRequisitionDetails(int requisitionId)
+	{
+		_sessionService.SetItemAsync("RequisitionId", requisitionId);
+		nav.NavigateTo($"/requisition", true);
+	}
+}
+
+
+

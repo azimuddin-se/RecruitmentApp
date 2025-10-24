@@ -1,0 +1,53 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudPopoverProvider />
+
+@* Needed for dialogs *@
+<MudDialogProvider />
+
+@* Needed for snackbars *@
+<MudSnackbarProvider />
+
+
+<div class="d-flex flex-column min-vh-100">
+    <!-- Enhanced Topbar -->
+    <header class="navbar navbar-expand-lg navbar-dark bg-gradient bg-info py-1">
+        <div class="container-fluid">
+            <!-- Toggle button (hidden by default) -->
+            <button class="navbar-toggler me-2" type="button">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Brand -->
+            <span class="navbar-brand mb-0 h1 fs-4 fw-normal">SR Entry</span>
+           @*  <div class="ms-auto">
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small"
+                OnClick="OnLoginClick">Login</MudButton>
+            </div> *@
+
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow-1 bg-light">
+        <div class="container-fluid p-4">
+            @Body
+        </div>
+    </main>
+</div>
+@code{
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            //await 
+        }
+    }
+    private void OnLoginClick()
+    {
+        nav.NavigateTo("/admin");
+    }
+}
+
+

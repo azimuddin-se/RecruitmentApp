@@ -1,0 +1,749 @@
+﻿@page "/fctrectrsngl"
+@page "/fctrectrsngl/{ID:int}"
+@using Recruitment.BLL.Entity;
+@using Recruitment.DAL.IRecruitmentRepo
+@using System.Text
+@rendermode @(new InteractiveServerRenderMode(prerender: false));
+@inject ISnglRecruitmentRepo _snglRecruitment;
+@inject IRequisitionRepo _requisition;
+@inject IJSRuntime _JSRuntime;
+@inject ISnackbar _snackbar;
+
+<PageTitle>Application Form</PageTitle>
+@* ── CandidateForm.razor *@
+<style>
+	.page-wrapper {
+		padding: 0.5rem 1rem 1rem 1rem;
+	}
+
+	.section {
+		margin-block: 0.8rem;
+		border: 1px solid #d1d5db;
+		border-radius: 0.5rem;
+		box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+		.section > h6 {
+			margin: 0;
+			padding: 0.3rem 1rem;
+			font-size: 1.1rem;
+			background: linear-gradient(to right, #003366, #66b2ff);
+			color: white;
+			font-weight: 600;
+		}
+
+	.section-body {
+		padding: 0.5rem;
+		display: grid;
+		grid-template-columns: 1fr 1fr 1fr;
+		gap: 0.5rem;
+	}
+
+	@@media (max-width: 768px) {
+		.section-body {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.form-group {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+		.form-group label {
+			width: 140px;
+			font-size: 0.95rem;
+			font-weight: 600;
+			margin-bottom: 0;
+		}
+
+		.form-group input,
+		.form-group select {
+			flex: 1;
+			padding: 0.4rem 0.6rem;
+			font-size: 0.9rem;
+			border: 1px solid #ccc;
+			border-radius: 0.35rem;
+		}
+
+
+			.form-group input:focus,
+			.form-group select:focus {
+				border-color: #10b981;
+				outline: none;
+				box-shadow: 0 0 0 3px rgba(16,185,129,0.15);
+			}
+
+	@@media (max-width: 576px) {
+		.form-group {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+			.form-group label {
+				margin-bottom: 0.25rem;
+				width: 100%;
+			}
+
+			.form-group input,
+			.form-group select {
+				width: 100%;
+			}
+	}
+
+
+	.upload-box {
+		padding: 0.75rem;
+		border: 1px dashed #999;
+		text-align: center;
+		border-radius: 0.4rem;
+		background-color: #f9f9f9;
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	body {
+		overflow-x: hidden;
+	}
+
+	.custom-button {
+		width: 100%;
+		max-width: 300px;
+		background-color: #003366;
+		border: none;
+		color: white;
+		padding: 10px 24px;
+		border-radius: 6px;
+		font-size: 1rem;
+		font-weight: bold;
+		margin: 1rem auto;
+		display: block;
+		transition: 0.3s;
+	}
+
+		.custom-button:hover {
+			background-color: #005599;
+		}
+
+	label span.required {
+		color: red;
+	}
+</style>
+
+<div class="page-wrapper">
+
+	<!-- ===================== Candidate Detail ===================== -->
+	<div class="section">
+		<h6>Candidate Detail</h6>
+		<div class="section-body">
+			<div class="form-group">
+				<label>Category <span class="required">*</span></label>
+				<select @bind="tempEmployee.CategoryId">
+					@foreach (var c in Categories)
+					{
+						<option value="@c.Id">@c.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Location <span class="required">*</span></label>
+				<select @bind="tempEmployee.LocationId">
+					@foreach (var loc in locationCVList)
+					{
+						<option value="@loc.ID">@loc.LocationName</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Group <span class="required">*</span></label>
+				<select @bind="tempEmployee.Gcid">
+					@foreach (var g in Groups)
+					{
+						<option value="@g.Id">@g.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Name <span class="required">*</span></label>
+				<input @bind="tempEmployee.EmployeeName" maxlength="40" />
+			</div>
+			<div class="form-group">
+				<label>Father Name <span class="required">*</span></label>
+				<input @bind="tempEmployee.FathersName" maxlength="40" />
+			</div>
+			<div class="form-group">
+				<label>Mother Name <span class="required">*</span></label>
+				<input @bind="tempEmployee.MotherssName" maxlength="40" />
+			</div>
+			<div class="form-group">
+				<label>Religion <span class="required">*</span></label>
+				<select @bind="tempEmployee.ReligionId">
+					@foreach (var r in Religions)
+					{
+						<option value="@r.Id">@r.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Gender <span class="required">*</span></label>
+				<select @bind="tempEmployee.GenderId">
+					@foreach (var g in Genders)
+					{
+						<option value="@g.Id">@g.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>M. Status <span class="required">*</span></label>
+				<select @bind="tempEmployee.MaritalStatus">
+					@foreach (var m in MaritalStatuses)
+					{
+						<option value="@m.Id">@m.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>B. Group <span class="required">*</span></label>
+				<select @bind="tempEmployee.BloodGroup">
+					<option value="">-- Select --</option>
+					@foreach (var b in BloodGroups)
+					{
+						<option value="@b.Id">@b.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>DOB <span class="required">*</span></label>
+				<input type="date" @bind="tempEmployee.Dob" />
+			</div>
+			<div class="form-group">
+				<label>NID/B. Certificate <span class="required">*</span></label>
+				<input @bind="tempEmployee.Nid" maxlength="17" class="form-control" type="text"
+					   oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Mobile <span class="required">*</span></label>
+				<input @bind="tempEmployee.Mobile" type="text" maxlength="11"
+					   oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Acc. Type <span class="required">*</span></label>
+				<select @bind="tempEmployee.AcType">
+					@foreach (var acc in AccountTypes)
+					{
+						<option value="@acc.Id">@acc.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Account No <span class="required">*</span></label>
+				<input @bind="tempEmployee.BkashNo" maxlength="11" type="text"
+					   oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Email</label>
+				<input @bind="tempEmployee.Email" maxlength="30" />
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================== Last Educational Qualification ===================== -->
+	<div class="section">
+		<h6>Last Educational Qualification</h6>
+		<div class="section-body">
+			<div class="form-group">
+				<label>Last Education <span class="required">*</span></label>
+				<select @bind="tempEmployee.ExamId">
+					@foreach (var e in ExamList)
+					{
+						<option value="@e.Id">@e.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Board / Institute <span class="required">*</span></label>
+				<input @bind="tempEmployee.Board" maxlength="30" />
+			</div>
+			<div class="form-group">
+				<label>Subject / Group <span class="required">*</span></label>
+				<input @bind="tempEmployee.Subject" maxlength="30" />
+			</div>
+			<div class="form-group">
+				<label>Roll No.</label>
+				<input @bind="tempEmployee.RollNo" maxlength="8" type="text"
+					   oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Passing Year <span class="required">*</span></label>
+				<input @bind="tempEmployee.PassYear" type="text"
+					   maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>GPA</label>
+				<input @bind="tempEmployee.Gpa" type="text"
+					   maxlength="10" oninput="this.value = this.value.replace(/[^0-9.]/g, '')
+                                           .replace(/(\..*)\./g, '$1')
+                                           .replace(/^(\d+(\.\d{0,2})?).*$/, '$1');" />
+			</div>
+			<div class="form-group">
+				<label>Grade</label>
+				<input @bind="tempEmployee.Grade" type="text"
+					   maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Equivalent</label>
+				<input @bind="tempEmployee.Equivalent" type="text"
+					   maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================== Present Address ===================== -->
+	<div class="section">
+		<h6>Present Address</h6>
+		<div class="section-body">
+			<div class="form-group">
+				<label>District <span class="required">*</span></label>
+				<select @onchange="GetAllThanaByDistrictIDForPresentAddress">
+					<option value=0>-- Select District --</option>
+					@foreach (var d in districtList)
+					{
+						<option value="@d.Id">@d.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Thana <span class="required">*</span></label>
+				<select @bind="tempEmployee.PresentThanaId">
+					<option value=0>-- Select Thana --</option>
+					@foreach (var t in PrThanaList.Where(t => t.DistrictId == tempEmployee.PresentDistrictId))
+					{
+						<option value="@t.Id">@t.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Post Code <span class="required">*</span></label>
+				<input @bind="tempEmployee.PresentPostCode" type="text"
+					   maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group">
+				<label>Address <span class="required">*</span></label>
+				<input @bind="tempEmployee.PresentAddress" maxlength="50" />
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================== Permanent Address ===================== -->
+	<div class="section">
+		<h6>Permanent Address</h6>
+		<div class="section-body">
+			<div class="form-group">
+				<label>District <span class="required">*</span></label>
+				<select @onchange="GetAllThanaByDistrictIDForPermanentAddress">
+					<option value=0>-- Select District --</option>
+					@foreach (var d in districtList)
+					{
+						<option value="@d.Id">@d.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Thana <span class="required">*</span></label>
+				<select @bind="tempEmployee.PermanentThanaId">
+					<option value=0>-- Select Thana --</option>
+					@foreach (var t in PerThanaList.Where(t => t.DistrictId == tempEmployee.PermanentDistrictId))
+					{
+						<option value="@t.Id">@t.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Post Code <span class="required">*</span></label>
+				<input @bind="tempEmployee.PermanentPostCode" type="text"
+					   maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group" style="grid-column:1">
+				<label>Address <span class="required">*</span></label>
+				<input @bind="tempEmployee.PermanentAddress" maxlength="50" />
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================== Nominee Information ===================== -->
+	<div class="section">
+		<h6>Nominee Information</h6>
+		<div class="section-body">
+			<div class="form-group">
+				<label>Nominee Name<span class="required">*</span></label>
+				<input @bind="tempEmployee.NName" maxlength="30" />
+			</div>
+			<div class="form-group">
+				<label>Gender <span class="required">*</span></label>
+				<select @bind="tempEmployee.NGenderId">
+					@foreach (var g in Genders)
+					{
+						<option value="@g.Id">@g.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Relation <span class="required">*</span></label>
+				<select @bind="tempEmployee.NRelationId">
+					@foreach (var r in Relations)
+					{
+						<option value="@r.Id">@r.Name</option>
+					}
+				</select>
+			</div>
+			<div class="form-group">
+				<label>Nominee Father/Mother Name<span class="required">*</span></label>
+				<input @bind="tempEmployee.NFatherName" maxlength="30" />
+			</div>
+			<div class="form-group">
+				<label>Mobile <span class="required">*</span></label>
+				<input @bind="tempEmployee.NPhoneNo" type="text"
+					   maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+			</div>
+			<div class="form-group" style="grid-column:1">
+				<label>Address</label>
+				<input @bind="tempEmployee.NAddress" maxlength="50" />
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================== File Upload ===================== -->
+	<div class="section">
+		<h6>File Upload</h6>
+		<div class="section-body" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+			<div class="upload-box">
+				<InputFile OnChange="e => OnFileSelected(e, true)" accept=".jpg,.jpeg,.png" />
+				<span>Applicant Image (300×300)</span>
+				@* @if (!string.IsNullOrEmpty(uploadedPhotoName))
+				{
+					<div style="margin-top: 0.25rem; font-size: 0.85rem; color: #555;">Selected: @uploadedPhotoName</div>
+				} *@
+				@if (!string.IsNullOrEmpty(uploadedPhotoPath))
+				{
+					<img src="@uploadedPhotoPath" style="max-width:150px;max-height:150px;display:block;margin-top:0.5rem;" />
+				}
+			</div>
+
+			<div class="upload-box">
+				<InputFile OnChange="e => OnFileSelected(e, false)" accept=".jpg,.jpeg,.png" />
+				<span>Signature (300×80)</span>
+				@if (!string.IsNullOrEmpty(uploadedSignaturePath))
+				{
+					<img src="@uploadedSignaturePath" style="max-width:150px;max-height:50px;display:block;margin-top:0.5rem;" />
+				}
+			</div>
+		</div>
+	</div>
+	<button class="custom-button" @onclick="Submit">Submit</button>
+
+</div>
+@code {
+	[Parameter]
+	public int ID { get; set; }
+	TempEmployee tempEmployee = new TempEmployee();
+	EducationInfo education = new EducationInfo();
+
+	private string uploadedPhotoPath;
+	private string uploadedSignaturePath;
+	private string uploadedPhotoName;
+	private string uploadedSignatureName;
+
+	private List<(int Id, string Name)> ExamList = new()
+	{
+		(2, "PSC"),
+		(3, "JSC"),
+		(4, "SSC"),
+		(19, "DAKHIL"),
+		(5, "HSC"),
+		(20, "ALIM"),
+		(21, "FAZIL"),
+		(6, "Diploma"),
+		(7, "Bachelor/Honors"),
+		(8, "Masters"),
+		(12, "BSc"),
+		(13, "MSc"),
+		(14, "BA"),
+		(16, "BBA"),
+		(17, "MBA"),
+		(18, "BSS"),
+		(23, "MA"),
+		(26, "MSS"),
+		(30, "BSc (Honours)")
+	};
+	List<District> districtList = new List<District>();
+	List<Thana> PrThanaList = new List<Thana>();
+	List<Thana> PerThanaList = new List<Thana>();
+	private List<(string Id, string Name)> Relations = new()
+	{
+		("1", "Father"),
+		("2", "Mother"),
+		("3", "Brother"),
+		("4", "Sister"),
+		("5", "Spouse"),
+		("6", "Child"),
+		("7", "Uncle"),
+		("8", "Aunty")
+	};
+	private List<(string Id, string Name)> Categories = new()
+	{
+		("1", "Factory"), ("2", "SR"), ("3", "General")
+	};
+
+	private List<(string Id, string Name)> Groups = new()
+	{
+		("1", "RFL Group"),
+		("2", "PRAN Group"),
+		("7", "RMG Textile"),
+		("3", "Common Service")
+	};
+	private List<(string Id, string Name)> Religions = new()
+	{
+		("1", "Islam"),
+		("2", "Hindu"),
+		("3", "Christian"),
+		("4", "Buddhist"),
+		("5", "Other")
+	};
+	private List<(string Id, string Name)> Genders = new()
+	{
+		("1", "Male"),
+		("2", "Female"),
+		("3", "Common"),
+		("4", "Other")
+	};
+	private List<(string Id, string Name)> MaritalStatuses = new()
+	{
+		("1","Unmarried" ),
+		("2","Married" ),
+		("3","Divorced" ),
+		("4","Widowed" ),
+		("5","Separated" )
+	};
+	private List<(string Id, string Name)> BloodGroups = new()
+	{
+		( "A+", "A+" ),
+		( "A-", "A-" ),
+		( "B+", "B+" ),
+		( "B-", "B-" ),
+		( "AB+", "AB+" ),
+		( "AB-", "AB-" ),
+		( "O+", "O+" ),
+		( "O-", "O-" )
+	};
+	private List<(string Id, string Name)> AccountTypes = new()
+	{
+		("1", "Bkash"), ("2", "Rocket"), ("3", "Upay")
+	};
+
+	List<LocationCV> locationCVList = new List<LocationCV>();
+
+	protected override async Task OnInitializedAsync()
+	{
+		locationCVList = _snglRecruitment.GetLocationList();
+		GetAllDistrict();
+		await BindItem();
+		tempEmployee.LocationId = ID.ToString();
+
+	}
+	private async Task BindItem()
+	{
+		tempEmployee.CategoryId = Categories[0].Id;
+		tempEmployee.LocationId = locationCVList[0].ID;
+		tempEmployee.Gcid = Groups[0].Id;
+		tempEmployee.ReligionId = Religions[0].Id;
+		tempEmployee.GenderId = Genders[0].Id;
+		tempEmployee.MaritalStatus = MaritalStatuses[0].Id;
+		tempEmployee.ExamId = ExamList[0].Id;
+		tempEmployee.NGenderId = Genders[0].Id;
+		tempEmployee.NRelationId = Relations[0].Id;
+		tempEmployee.AcType = AccountTypes[0].Id;
+
+	}
+	public void GetAllDistrict()
+	{
+		districtList = _requisition.GetAllDistrict();
+	}
+
+	public void GetAllThanaByDistrictIDForPresentAddress(ChangeEventArgs e)
+	{
+		if (Convert.ToInt32(e.Value) > 0)
+		{
+			tempEmployee.PresentDistrictId = Convert.ToInt32(e.Value);
+			if (tempEmployee.PresentDistrictId > 0)
+			{
+				PrThanaList = new List<Thana>();
+				PrThanaList = _requisition.GetAllThanaByDistrictID(tempEmployee.PresentDistrictId);
+				tempEmployee.PresentThanaId = 0;
+			}
+		}
+	}
+	public void GetAllThanaByDistrictIDForPermanentAddress(ChangeEventArgs e)
+	{
+		if (Convert.ToInt32(e.Value) > 0)
+		{
+			tempEmployee.PermanentDistrictId = Convert.ToInt32(e.Value);
+			if (tempEmployee.PermanentDistrictId > 0)
+			{
+				PerThanaList = new List<Thana>();
+				PerThanaList = _requisition.GetAllThanaByDistrictID(tempEmployee.PermanentDistrictId);
+				tempEmployee.PermanentThanaId = 0;
+			}
+		}
+	}
+
+	private async void Submit()
+	{
+		if (IsValidateRequiredField())
+		{
+			//save data
+			tempEmployee = _snglRecruitment.SaveTempEmployee(tempEmployee);
+			if (tempEmployee.Id > 0)
+			{
+				tempEmployee = new TempEmployee();
+				await BindItem();
+				uploadedPhotoPath = string.Empty;
+				uploadedSignaturePath = string.Empty;
+				uploadedPhotoName = string.Empty;
+				uploadedSignatureName = string.Empty;
+				_snackbar.Add("Saved Successfully", Severity.Success);
+			}
+			else
+			{
+				_snackbar.Add(tempEmployee.ErrorMsg, Severity.Error);
+			}
+		}
+	}
+	// ---------- Event Handlers ----------
+	private async Task OnFileSelected(InputFileChangeEventArgs e, bool isApplicantImage)
+	{
+		var file = e.File;
+		if (file != null)
+		{
+			var guid = Guid.NewGuid();
+			var ext = Path.GetExtension(file.Name); // get original file extension (.jpg, .png)
+			var fileName = $"{guid}{ext}";
+			var filePath = Path.Combine("wwwroot", "Image", fileName);
+			var relativePath = $"/Image/{fileName}"; // for showing in <img>
+
+			// Save to wwwroot/Image/
+			using (var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024)) // 1MB max
+			using (var fs = new FileStream(filePath, FileMode.Create))
+			{
+				await stream.CopyToAsync(fs);
+			}
+
+			// Set GUID and path to model
+			if (isApplicantImage)
+			{
+				tempEmployee.Photo = guid;
+				uploadedPhotoPath = relativePath;
+				uploadedPhotoName = file.Name;
+			}
+			else
+			{
+				tempEmployee.Signature = guid;
+				uploadedSignaturePath = relativePath;
+				uploadedSignatureName = file.Name;
+			}
+		}
+	}
+	private void ShowWarning(string message)
+	{
+		_JSRuntime.InvokeVoidAsync("alert", message);
+	}
+	private bool IsValidateRequiredField()
+	{
+		StringBuilder errors = new StringBuilder();
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.CategoryId))
+			errors.AppendLine("• Please select category!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.LocationId))
+			errors.AppendLine("• Please select location!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.Gcid))
+			errors.AppendLine("• Please enter GCID!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.EmployeeName))
+			errors.AppendLine("• Please enter employee name!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.FathersName))
+			errors.AppendLine("• Please enter father's name!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.MotherssName))
+			errors.AppendLine("• Please enter mother's name!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.BloodGroup))
+			errors.AppendLine("• Please select blood group!");
+
+		if (tempEmployee.Dob == null)
+			errors.AppendLine("• Please select date of birth!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.Nid))
+			errors.AppendLine("• Please enter NID/Birth Certificate!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.Mobile))
+			errors.AppendLine("• Please enter mobile number!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.AcType))
+			errors.AppendLine("• Please select account type!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.BkashNo))
+			errors.AppendLine("• Please enter bKash number!");
+
+		if (tempEmployee.ExamId == 0)
+			errors.AppendLine("• Please select exam!");
+
+		if (tempEmployee.PresentDistrictId == 0)
+			errors.AppendLine("• Please select present district!");
+
+		if (tempEmployee.PresentThanaId == 0)
+			errors.AppendLine("• Please select present thana!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.PresentPostCode))
+			errors.AppendLine("• Please enter present post code!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.PresentAddress))
+			errors.AppendLine("• Please enter permanent address!");
+
+		if (tempEmployee.PermanentDistrictId == 0)
+			errors.AppendLine("• Please select permanent district!");
+
+		if (tempEmployee.PermanentThanaId == 0)
+			errors.AppendLine("• Please select permanent thana!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.PermanentPostCode))
+			errors.AppendLine("• Please enter permanent post code!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.PermanentAddress))
+			errors.AppendLine("• Please enter permanent address!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.NName))
+			errors.AppendLine("• Please enter nominee name!");
+
+		if (string.IsNullOrWhiteSpace(tempEmployee.NPhoneNo))
+			errors.AppendLine("• Please enter nominee phone number!");
+
+		if (tempEmployee.Photo == Guid.Empty)
+			errors.AppendLine("• Please upload photo!");
+
+		if (tempEmployee.Signature == Guid.Empty)
+			errors.AppendLine("• Please upload signature!");
+
+		if (errors.Length > 0)
+		{
+			ShowWarning(errors.ToString());
+			return false;
+		}
+
+		return true;
+	}
+}

@@ -1,0 +1,202 @@
+﻿@page "/requisition"
+@using Recruitment.BLL.Entity
+@using Recruitment.BLL.RecruitmentService
+@using Recruitment.DAL.IRecruitmentRepo;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IRequisitionRepo _requisition;
+@using System.Text.RegularExpressions;
+
+<PageTitle>Job Details</PageTitle>
+<Card Class="mb-4 shadow-sm border-0" Style="background-color: #f9f9f9;">
+	<CardHeader class="bg-white px-4 py-3 d-flex justify-content-between align-items-center" Style="border-bottom: 1px solid #dee2e6;">
+		<div>
+			<h5 class="mb-1 fw-semibold" style="color: #b32d7d;">@requisition.DesignationName</h5>
+			<small class="text-muted">@requisition.BUName • @requisition.LocationName</small>
+		</div>
+		<div class="text-end text-danger small">
+			<MudIcon Icon="@Icons.Material.Filled.Event" Class="me-1" />
+			Deadline: @requisition.ApplyLastDate
+		</div>
+	</CardHeader>
+
+	<CardBody class="px-4 py-3">
+		<div class="row g-3 small text-secondary">
+			<div class="col-12 col-md-6">
+				<div><strong>Department:</strong> @requisition.DepartmentName</div>
+				<div><strong>Education:</strong> @requisition.ExamName</div>
+				@if (requisition.ExperianceFlag == 1)
+				{
+					<div><strong>Experience:</strong> @requisition.Experienced</div>
+				}
+			</div>
+			<div class="col-12 col-md-6">
+				<div><strong>Age:</strong> @requisition.MinAge–@requisition.MaxAge yrs</div>
+				<div><strong>Gender:</strong> @requisition.GenderName</div>
+				<div><strong>Job Type:</strong> @requisition.JobTypeName</div>
+			</div>
+		</div>
+
+		<hr class="my-3" />
+
+		<div class="text-secondary small">
+			<div class="mb-2">
+				<strong style="color: #b32d7d;">Job Description:</strong>
+				<div class="mt-1 ps-2">
+					@foreach (var sentence in GetFormattedSentences(requisition.JobDescription))
+					{
+						<div>• @sentence</div>
+					}
+				</div>
+			</div>
+
+			@if (!string.IsNullOrWhiteSpace(requisition.Skills))
+			{
+				<div class="mb-2">
+					<strong style="color: #b32d7d;">Skills:</strong>
+					<div class="mt-1">@requisition.Skills</div>
+				</div>
+			}
+
+			@* @if (!string.IsNullOrWhiteSpace(requisition.Trainings))
+			{
+				<div class="mb-2">
+					<strong style="color: #b32d7d;">Trainings:</strong>
+					<div class="mt-1">@requisition.Trainings</div>
+				</div>
+			} *@
+
+			@if (!string.IsNullOrWhiteSpace(requisition.ReqRemarks))
+			{
+				<div class="mb-2">
+					<strong style="color: #b32d7d;">Remarks:</strong>
+					<div class="mt-1">@requisition.ReqRemarks</div>
+				</div>
+			}
+			@if (requisition.SalaryFlag == 1)
+			{
+				<div class="mb-2">
+					<strong style="color: #b32d7d;">Salary:</strong>
+					<div class="mt-1">BDT @requisition.MinSalary - @requisition.MaxSalary (Negotiable)</div>
+				</div>
+
+			}
+		</div>
+
+		<MudItem xs="12" md="2">
+			<MudButton Variant="Variant.Filled"
+			Size="Size.Small"
+			Color="Color.Secondary"
+			OnClick="OnApplyNowBtnClick"
+			Disabled="btnApplyNowDisable"
+			Style="opacity:1; color:black; border-color:gray;">
+				@btnApplyNowText
+			</MudButton>
+		</MudItem>
+	</CardBody>
+</Card>
+
+
+@code {
+	[Parameter]
+	public int JobId { get; set; }
+	[Inject]
+	IDialogService DialogService { get; set; }
+	string btnApplyNowText = "Apply Now";
+	Requisition requisition = new Requisition();
+	bool btnApplyNowDisable = false;
+	Application application = new Application();
+	protected override async Task OnInitializedAsync()
+	{
+		JobId = await _sessionService.GetItemAsync<int>("RequisitionId");
+		application.Id = await _sessionService.GetItemAsync<int>("UserId");
+		application.profileCompletion = await _sessionService.GetItemAsync<int>("ProfileCompletion");
+		GetRequisitionDetails();
+		GetApplyStatusInfoByApplicantId();
+		if (applyStatuseList != null)
+		{
+			bool isMatch = applyStatuseList.Any(x => x.REId == JobId);
+			if (isMatch == true)
+			{
+				btnApplyNowText = "Already Applied";
+				btnApplyNowDisable = true;
+			}
+			else
+			{
+				btnApplyNowText = "Apply Now";
+				btnApplyNowDisable = false;
+			}
+		}
+		//StateHasChanged();
+	}
+	private async Task GetRequisitionDetails()
+	{
+		requisition = _requisition.GetRequisitionDetails(JobId);
+		_sessionService.SetItemAsync("PostName", requisition.DesignationName);
+		_sessionService.SetItemAsync("HeightFlag", requisition.HeightFlag);
+		_sessionService.SetItemAsync("WeightFlag", requisition.WeightFlag);
+		//_sessionService.SetItemAsync("JobId", requisition.Id);
+	}
+	List<ApplyStatus> applyStatuseList = new List<ApplyStatus>();
+
+	private void GetApplyStatusInfoByApplicantId()
+	{
+		if (application.Id > 0)
+		{
+			applyStatuseList = _requisition.GetApplyStatusInfoList(application.Id);
+		}
+	}
+	private List<string> GetFormattedSentences(string description)
+	{
+		if (string.IsNullOrWhiteSpace(description))
+		{
+			return new List<string>();
+		}
+
+		var sentences = Regex.Split(description, @"(?<=[\.!?])\s+(?=[A-Z])")
+			.Select(s => s.Trim())
+			.Where(s => !string.IsNullOrWhiteSpace(s))
+			.ToList();
+
+		return sentences;
+	}
+	private async Task OnApplyNowBtnClick()
+	{
+		if (application.Id > 0 && application.profileCompletion >= 60)
+		{
+			SubmitApplication();
+			nav.NavigateTo($"/submissionconfirmation", true);
+		}
+		else if (application.Id > 0 && application.profileCompletion < 60)
+		{
+			await DialogHelper.ShowInfo("Please complete your profile more than 60% to Apply!");
+			nav.NavigateTo($"/applicationform", true);
+		}
+		else
+		{
+			var currentUri = nav.Uri;
+			var returnUrl = new Uri(currentUri).PathAndQuery;
+			_sessionService.SetItemAsync("ReturnUrl", returnUrl);
+			StateHasChanged();
+			nav.NavigateTo($"/login", true);
+		}
+	}
+	public async void SubmitApplication()
+	{
+		application = _requisition.GetApplicationDetails(application.Id);
+		_sessionService.SetItemAsync("UserName", application.Name);
+		SetApplyStatus();
+		application.objApplyStatus = _requisition.SaveJobApplyStatus(application.objApplyStatus);
+		await DialogHelper.ShowSuccess($"Application completed for {application.Id}!");
+		
+	}
+
+	private async void SetApplyStatus()
+	{
+		application.objApplyStatus = new ApplyStatus();
+		application.objApplyStatus.ApplicantId = application.Id;
+		application.objApplyStatus.REId = JobId;
+
+	}
+}
+
+

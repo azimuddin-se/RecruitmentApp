@@ -1,0 +1,75 @@
+﻿@inherits LayoutComponentBase
+@inject IDialogService DialogService
+@inject IJSRuntime _jsRunTime
+@inject IdleService _idleService
+
+<MudThemeProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+<AdminMenu @bind-isSidebarVisible="isSidebarVisible" />
+
+<div class="admin-layout">
+    <div class="main-content @(isSidebarVisible ? "sidebar-open" : "sidebar-collapsed")">
+        @Body
+    </div>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+<style>
+    :root {
+        --sidebar-width: 210px;
+        --sidebar-collapsed-width: 40px;
+        --topbar-height: 60px;
+    }
+
+    .admin-layout {
+        display: flex;
+        height: calc(100vh - var(--topbar-height));
+        overflow: hidden;
+    }
+
+    .main-content {
+        flex-grow: 1;
+        transition: margin-left 0.3s ease;
+        padding: 0rem;
+        overflow-y: auto;
+        height: 100%;
+    }
+
+    .sidebar-open {
+        margin-left: var(--sidebar-width);
+    }
+
+    .sidebar-collapsed {
+        margin-left: var(--sidebar-collapsed-width);
+    }
+
+    body {
+        overflow: hidden;
+    }
+</style>
+
+@code {
+    private bool isSidebarVisible = true;
+
+    protected override void OnInitialized()
+    {
+        DialogHelper.Init(DialogService);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _jsRunTime.InvokeVoidAsync("idleLogout", DotNetObjectReference.Create(_idleService), 10);
+            _idleService.RegisterLogoutCallback();
+        }
+    }
+}

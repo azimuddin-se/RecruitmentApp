@@ -1,0 +1,99 @@
+﻿@page "/adminlogin";
+@using Recruitment.BLL.IRecruitmentService
+@rendermode @(new InteractiveServerRenderMode(prerender: false));
+@inject IAdminAuthService _authService
+
+<PageTitle>Admin Login</PageTitle>
+<div style="min-height: 100vh; background-image: url('/Image/technology-7086601.jpg'); background-size: cover; background-position: center; padding-top: 10vh;"
+class="d-flex justify-content-center align-items-start">
+	<Card Class="shadow" style="width: 100%; max-width: 450px; padding: 1rem;">
+		<CardBody>
+			<MudGrid GutterSize="3">
+				<MudItem xs="12">
+					<MudTextField Label="Staff Id" @bind-Value="StaffId" Required="true" FullWidth="true" MaxLength="10" />
+				</MudItem>
+				<MudItem xs="12">
+					<MudTextField @bind-Value="password" Label="Password" InputType="@PasswordInput" Adornment="Adornment.End"
+					AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="ButtonTestclick" AdornmentAriaLabel="Show Password" MaxLength="20" />
+				</MudItem>
+				<MudItem xs="12">
+					<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnLoginBtnClick" FullWidth="true">
+						LOGIN
+					</MudButton>
+				</MudItem>
+				@if (!string.IsNullOrEmpty(errorMessage))
+				{
+					<div class="alert alert-danger">@errorMessage</div>
+				}
+			</MudGrid>
+		</CardBody>
+	</Card>
+</div>
+
+
+@code {
+	[Inject]
+	IDialogService DialogService { get; set; }
+	private string StaffId;
+	string password = string.Empty;
+	bool isShow;
+	InputType PasswordInput = InputType.Password;
+	string PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+	protected override async Task OnInitializedAsync()
+	{
+
+	}
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			_sessionService.SetItemAsync("UserType", 2);//2 == Admin
+			StateHasChanged();
+		}
+	}
+	void ButtonTestclick()
+	{
+		@if (isShow)
+		{
+			isShow = false;
+			PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+			PasswordInput = InputType.Password;
+		}
+		else
+		{
+			isShow = true;
+			PasswordInputIcon = Icons.Material.Filled.Visibility;
+			PasswordInput = InputType.Text;
+		}
+	}
+	private string errorMessage;
+	bool isValid = false;
+	private async Task OnLoginBtnClick()
+	{
+		if (!string.IsNullOrEmpty(StaffId) && !string.IsNullOrEmpty(password))
+		{
+			_sessionService.SetItemAsync("UserType", 2);//2 == Admin
+			_sessionService.SetItemAsync("StaffId", StaffId);
+			isValid = await _authService.ValidateAdminLoginAsync(StaffId, password);
+			if (isValid)
+			{
+				//StateHasChanged();
+				// Redirect or set session
+				nav.NavigateTo("/admindashboard", true);
+			}
+			else
+			{
+				errorMessage = "User is not verified.";
+			}
+		}
+		else if (string.IsNullOrEmpty(StaffId))
+		{
+			errorMessage = "Please Enter StaffId";
+		}
+		else if (!string.IsNullOrEmpty(StaffId) && string.IsNullOrEmpty(password))
+		{
+			errorMessage = "Please Enter Password!";
+		}
+
+	}
+}

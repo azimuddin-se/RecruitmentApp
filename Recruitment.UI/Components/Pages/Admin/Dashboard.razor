@@ -1,0 +1,207 @@
+﻿@page "/dashboard"
+@using Recruitment.BLL.Entity;
+@rendermode @(new InteractiveServerRenderMode(prerender: false));
+@inject IRequisitionRepo _requisition;
+
+<style>
+	.chart-container {
+		position: relative;
+		max-width: 450px;
+		margin: 0 auto;
+		aspect-ratio: 2 / 1;
+	}
+
+	.chart-container-donut {
+		position: relative;
+		max-width: 350px;
+		margin: 0 auto;
+		aspect-ratio: 2 / 1;
+	}
+</style>
+
+<div class="container">
+	<div class="row">
+		<!-- Doughnut Chart -->
+		<div class="col-md-6 mb-4">
+			<h5 class="text-center">Doughnut Chart - Age Group</h5>
+			<div class="chart-container-donut">
+				<DoughnutChart @ref="doughnutChart" />
+			</div>
+		</div>
+
+		<!-- Bar Chart -->
+		<div class="col-md-6 mb-4">
+			<h5 class="text-center">Bar Chart - Age Group</h5>
+			<div class="chart-container">
+				<BarChart @ref="barChart" />
+			</div>
+		</div>
+	</div>
+
+	<!-- Line Chart -->
+	<div class="row mt-4">
+		<div class="col-12">
+			<h5 class="text-center">Line Chart - Age Group Trend</h5>
+			<div class="chart-container">
+				<LineChart @ref="lineChart" />
+			</div>
+		</div>
+	</div>
+</div>
+
+@code {
+	List<Application> listApplication = new List<Application>();
+
+	private DoughnutChart doughnutChart = default!;
+	private DoughnutChartOptions doughnutChartOptions = default!;
+	private ChartData chartDataDoughnut = default!;
+
+	private BarChart barChart = default!;
+	private ChartData chartDataBar = default!;
+	private BarChartOptions barChartOptions = default!;
+
+	private LineChart lineChart = default!;
+	private LineChartOptions lineChartOptions = default!;
+	private ChartData chartDataLine = default!;
+
+	private string[]? backgroundColors;
+
+	protected override async Task OnInitializedAsync()
+	{
+		listApplication = _requisition.AgeSummery();
+		backgroundColors = ColorUtility.CategoricalTwelveColors;
+		PrepareDonutChartData();
+
+		PrepareBarChartData();
+
+		PrepareLineChartData();
+	}
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			await doughnutChart.InitializeAsync(chartDataDoughnut, doughnutChartOptions);
+			await barChart.InitializeAsync(chartDataBar, barChartOptions);
+			await lineChart.InitializeAsync(chartDataLine, lineChartOptions);
+		}
+		await base.OnAfterRenderAsync(firstRender);
+	}
+	private void PrepareDonutChartData()
+	{
+		chartDataDoughnut = new ChartData
+			{
+				Labels = listApplication.Select(x => x.AgeGroup).ToList(),
+				Datasets = new List<IChartDataset>
+			{
+				new DoughnutChartDataset
+				{
+					Label = "Applicant Age Distribution",
+					Data = listApplication.Select(x => (double?)x.TotalCount).ToList(),
+					BackgroundColor = backgroundColors!.Take(listApplication.Count).ToList()
+				}
+			}
+			};
+
+		doughnutChartOptions = new DoughnutChartOptions
+			{
+				Responsive = true,
+				Plugins = new DoughnutChartPlugins
+				{
+					Title = new ChartPluginsTitle
+					{
+						Display = true,
+						Text = "Applicant Age Group Summary"
+					}
+				}
+			};
+	}
+	private void PrepareBarChartData()
+	{
+		chartDataBar = new ChartData
+			{
+				Labels = listApplication.Select(x => x.AgeGroup).ToList(),
+				Datasets = new List<IChartDataset>
+				{
+					new BarChartDataset
+					{
+						Label = "Applicants by Age Group",
+						Data = listApplication.Select(x => (double?)x.TotalCount).ToList(),
+						BackgroundColor = backgroundColors!.Take(listApplication.Count).ToList(),
+						BorderColor = backgroundColors!.Take(listApplication.Count).ToList(),
+						BorderWidth = listApplication.Select(_ => 0.0).ToList()
+					}
+				}
+			};
+
+		barChartOptions = new BarChartOptions
+			{
+				Responsive = true,
+				Interaction = new Interaction { Mode = InteractionMode.Y },
+				IndexAxis = "y",
+				Scales = new Scales
+				{
+					X = new ChartAxes
+					{
+						Title = new ChartAxesTitle { Text = "Applicants", Display = true }
+					},
+					Y = new ChartAxes
+					{
+						Title = new ChartAxesTitle { Text = "Age Group", Display = true }
+					}
+				},
+				Plugins = new BarChartPlugins
+				{
+					Legend = new ChartPluginsLegend { Display = false }
+				}
+			};
+	}
+	private void PrepareLineChartData()
+	{
+		chartDataLine = new ChartData
+			{
+				Labels = listApplication.Select(x => x.AgeGroup).ToList(),
+				Datasets = new List<IChartDataset>
+				{
+					new LineChartDataset
+					{
+						Label = "Applicants by Age Group",
+						Data = listApplication.Select(x => (double?)x.TotalCount).ToList(),
+						Fill = false,
+						Tension = 0.4,
+						BorderColor = backgroundColors![0],
+						BackgroundColor = backgroundColors![0]
+					}
+				}
+			};
+
+		lineChartOptions = new LineChartOptions
+			{
+				Responsive = true,
+				IndexAxis = "x",
+				Interaction = new Interaction { Mode = InteractionMode.Index, Intersect = false },
+				Plugins = new LineChartPlugins
+				{
+					Title = new ChartPluginsTitle
+					{
+						Display = true,
+						Text = "Applicant Age Trend - Line Chart"
+					},
+					Legend = new ChartPluginsLegend
+					{
+						Display = true
+					}
+				},
+				Scales = new Scales
+				{
+					X = new ChartAxes
+					{
+						Title = new ChartAxesTitle { Text = "Age Group", Display = true }
+					},
+					Y = new ChartAxes
+					{
+						Title = new ChartAxesTitle { Text = "Applicants", Display = true }
+					}
+				}
+			};
+	}
+}

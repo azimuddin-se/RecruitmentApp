@@ -1,0 +1,151 @@
+﻿@page "/submissionconfirmation"
+@using Recruitment.BLL.Entity
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IRequisitionRepo _requisition;
+@inject IJSRuntime _JSruntime;
+
+<PageTitle>Confirmation</PageTitle>
+<MudPaper Class="p-6 m-4" Elevation="4" Style="background-color: #E8F5E9; border-left: 5px solid #4CAF50; padding-left: 20px;">
+    <MudText Typo="Typo.h5" Color="Color.Success" Class="font-bold mb-4">
+        🎉 Congratulations!
+    </MudText>
+    <MudText Typo="Typo.subtitle1" Class="mb-2">
+        Your Online Application Submitted Successfully!
+    </MudText>
+    <MudDivider Class="my-2" />
+    <MudText Typo="Typo.body1"><b>Mr/Mrs :</b>@name </MudText>
+    <MudText Typo="Typo.body1"><b>Your Tracking No :</b>@trackingNo </MudText>
+    <MudText Typo="Typo.body1"><b>Post :</b>@postName </MudText>
+    <MudDivider Class="my-2" />
+    <MudText Typo="Typo.caption" Class="text-gray-600">
+        <b>Note:</b> Please preserve the Tracking No. & NID No. to download the applicant's copy and for further procedures.
+    </MudText>
+    <MudItem xs="12" md="12" Class="d-flex justify-end align-end">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="DownloadApplicantPdf">
+            <MudIcon Icon="@Icons.Material.Filled.Download" />&nbsp;Download
+        </MudButton>
+    </MudItem>
+</MudPaper>
+
+
+@code {
+    string name = string.Empty;
+    int trackingNo = 0;
+    string postName = string.Empty;
+    int requisitionId = 0;
+    Application application = new Application();
+    EducationInfo educationInfo = new EducationInfo();
+    ExperianceInfo experianceInfo = new ExperianceInfo();
+    protected override async Task OnInitializedAsync()
+    {
+        name = await _sessionService.GetItemAsync<string>("UserName");
+        trackingNo = await _sessionService.GetItemAsync<int>("UserId");
+        postName = await _sessionService.GetItemAsync<string>("PostName");
+        requisitionId = await _sessionService.GetItemAsync<int>("RequisitionId");
+    }
+    private void GetUserAllInfo()
+    {
+        application = _requisition.GetApplicationDetails(trackingNo);
+        //application.EducationList
+        //application.ExperianceList
+    }
+    public class CommonDropdown
+    {
+        public string Value { get; set; }
+        public string Label { get; set; }
+    }
+    private List<CommonDropdown> ReligionList = new()
+    {
+        new CommonDropdown { Value = "1", Label="Islam" },
+        new CommonDropdown { Value = "2", Label="Hindu" },
+        new CommonDropdown { Value = "3", Label="Christian" },
+        new CommonDropdown { Value = "4", Label="Buddhist" },
+        new CommonDropdown { Value = "5", Label="Other" },
+    };
+    public class ItemDropDown
+    {
+        public int? Id { get; set; }
+        public string Label { get; set; }
+    }
+    private List<ItemDropDown> GenderList = new()
+    {
+        new ItemDropDown { Id = 1, Label = "Male" },
+        new ItemDropDown { Id = 2, Label = "Female" },
+        new ItemDropDown { Id = 3, Label = "Common" },
+        new ItemDropDown { Id = 4, Label = "Others" },
+    };
+    private List<CommonDropdown> MaritalStatusList = new()
+    {
+        new CommonDropdown { Value = "1", Label="Unmarried" },
+        new CommonDropdown { Value = "2", Label="Married" },
+        new CommonDropdown { Value = "3", Label="Divorced" },
+        new CommonDropdown { Value = "4", Label="Widowed" },
+        new CommonDropdown { Value = "5", Label="Separated" },
+    };
+    private async Task DownloadApplicantPdf()
+    {
+        Application application = _requisition.GetApplicationDetails(trackingNo);
+        List<District> districtList = _requisition.GetAllDistrict();
+        List<Thana> perThanaList = _requisition.GetAllThanaByDistrictID(application.PerDistrictId);
+        List<Thana> prThanaList = _requisition.GetAllThanaByDistrictID(application.PrDistrictId);
+        application.PerDistrictName = districtList.Find(x => x.Id == application.PerDistrictId).Name;
+        application.PerThanaName = perThanaList.Find(x => x.Id == application.PerThanaId).Name;
+        application.PrDistrictName = districtList.Find(x => x.Id == application.PrDistrictId).Name;
+        application.PrThanaName = perThanaList.Find(x => x.Id == application.PrThanaId).Name;
+        var jsData = new
+        {
+            trackingNo = application.Id,
+            requisitionId = requisitionId,
+            name = application.Name,
+            postName = postName,
+            mobile = application.MobileNo,
+            email = application.Email,
+            dob = application.Dob?.ToString("yyyy-MM-dd"),
+            gender = GenderList.Find(x => x.Id == application.GenderId).Label,
+            religionName = ReligionList.Find(x => x.Value == application.ReligionId).Label,
+            maritalStatus = MaritalStatusList.Find(x => x.Value == application.MaritalStatus).Label,
+            nid = application.Nid,
+            perDistrictName = application.PerDistrictName,
+            perThanaName = application.PerThanaName,
+            prDistrictName = application.PrDistrictName,
+            prThanaName = application.PrThanaName,
+            birthCertificate = application.BirthCertificate,
+            bloodGroup = application.BloodGroup,
+            nationality = application.Nationality,
+            fatherName = application.FatherName,
+            motherName = application.MotherName,
+            presentAddress = application.PresentAddress,
+            permanentAddress = application.PermanentAddress,
+            emergencyContact = application.EmergencyContactNo,
+            skill = application.Skill,
+            presentSalary = application.PresentSalary,
+            expectedSalary = application.ExpectedSalary,
+            askingSalary = application.AskingSalary,
+            noticePeriod = application.NoticePeriod,
+            photo = $"/UploadedFiles/Photo/{application.Photo}",
+            signature = $"/UploadedFiles/Signature/{application.Signature}",
+
+            educationList = application.EducationList.Select(e => new
+            {
+                examName = e.ExamName,
+                board = e.Board,
+                subject = e.SubjectName,
+                passingYear = e.PassingYear?.ToString() ?? "",
+                cgpa = e.Gpa,
+                outOf = e.OutOf
+            }),
+
+            experienceList = application.ExperianceList.Select(e => new
+            {
+                organization = e.Oraganization,
+                designation = e.Designation,
+                formDate = e.FormDate,
+                toDate = e.ToDate,
+                isContinuing = e.IsContinuing == 1 ? "Yes" : "No"
+            })
+        };
+
+        await _JSruntime.InvokeVoidAsync("generateApplicantPdf", jsData);
+    }
+
+}

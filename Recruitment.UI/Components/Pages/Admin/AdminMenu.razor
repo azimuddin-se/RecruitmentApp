@@ -1,0 +1,266 @@
+﻿@using Microsoft.AspNetCore.Components.Routing
+@using Recruitment.BLL.Entity
+@inject NavigationManager nav
+@inject ISessionStorageService _sessionService
+@inject IRequisitionRepo _requisition
+
+<div class="top-row navbar px-2" style="background-color: #3c8dbc; min-height: 60px;">
+	<div class="container-fluid d-flex align-items-center justify-content-between flex-nowrap">
+		<!-- Left: Toggle button + Brand -->
+		<div class="d-flex align-items-center me-2">
+			<button class="menu-toggle-in-navbar" @onclick="ToggleSidebar">☰</button>
+			<a class="navbar-brand text-white fw-bold text-nowrap"
+			   href="#" style="font-size: clamp(12px, 3vw, 14px);">
+				PRAN RFL Careers
+			</a>
+		</div>
+
+		<!-- Right: Staff info or Login -->
+		@if (isAuthenticatedAdmin)
+		{
+			<div class="dropdown">
+				<a class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle"
+				   href="#" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+					<span class="fw-bold">Staff ID: @StaffId</span>
+				</a>
+				<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+					<li>
+						<button class="dropdown-item" @onclick="OnLogoutClick">
+							<span class="me-2">&#10162;</span>
+							Logout
+						</button>
+					</li>
+				</ul>
+			</div>
+		}
+		else
+		{
+			<MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="OnLoginClick">
+				Login
+			</MudButton>
+		}
+	</div>
+</div>
+
+@if (menuLoaded)
+{
+	<div class="sidebar-wrapper @(isSidebarVisible ? "open" : "")">
+		<div class="sidebar">
+			<ul class="sidebar-menu">
+				@foreach (var item in GetTopLevelItems())
+				{
+					<li class="menu-item @(IsParentActive(item) ? "active" : "")">
+						<div class="menu-link" @onclick="() => ToggleExpand(item.Id)">
+							<span>
+								<i class="@item.Icon"></i> @item.TextEng
+							</span>
+							@if (HasChildren(item.Id.ToString()))
+							{
+								<span class="toggle-icon arrow-icon">@(IsExpanded(item.Id) ? "▾" : "▸")</span>
+							}
+						</div>
+
+						@if (IsExpanded(item.Id))
+						{
+							<ul class="submenu">
+								@foreach (var child in GetChildren(item.Id.ToString()))
+								{
+									<li class="@(IsLinkActive(child.Url) ? "active" : "")">
+										<a href="@child.Url">
+											<i class="@child.Icon"></i> @child.TextEng
+										</a>
+									</li>
+								}
+							</ul>
+						}
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+}
+else
+{
+	<p>Loading Menu...</p>
+}
+
+<style>
+	.menu-toggle-in-navbar {
+		width: 36px;
+		height: 36px;
+		background-color: transparent;
+		color: white;
+		border: none;
+		font-size: 20px;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-right: 10px;
+	}
+
+		.menu-toggle-in-navbar:hover {
+			background-color: rgba(255, 255, 255, 0.1);
+			border-radius: 4px;
+		}
+
+	.sidebar-wrapper {
+		position: fixed;
+		top: 60px;
+		left: 0;
+		height: calc(100vh - 60px);
+		display: flex;
+		flex-direction: row;
+		transform: translateX(0);
+		transition: transform 0.3s ease;
+		z-index: 1000;
+	}
+
+		.sidebar-wrapper:not(.open) {
+			transform: translateX(-250px);
+		}
+
+	.sidebar {
+		width: 200px;
+		background-color: #f8f9fa;
+		height: 100%;
+		box-shadow: 2px 0 5px rgba(0, 0, 0, 0.15);
+		overflow-y: auto;
+	}
+
+	.sidebar-menu {
+		list-style: none;
+		margin: 0;
+		padding: 0px 0;
+	}
+
+	.menu-item .menu-link {
+		padding: 5px 10px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		cursor: pointer;
+		color: #343a40;
+		transition: background-color 0.2s;
+	}
+
+		.menu-item .menu-link:hover {
+			background-color: #e9ecef;
+		}
+
+	.menu-item.active > .menu-link {
+		background-color: #cfe2ff;
+		color: #0056b3;
+		font-weight: 500;
+	}
+
+	.submenu {
+		list-style: none;
+		padding-left: 0;
+		background-color: #ffffff;
+	}
+
+		.submenu li a {
+			padding: 4px 10px 5px 20px;
+			text-decoration: none;
+			color: #495057;
+			display: block;
+			transition: background-color 0.2s;
+		}
+
+			.submenu li a:hover {
+				background-color: #e9ecef;
+			}
+
+		.submenu li.active a {
+			background-color: #e0eaff;
+			color: #0056b3;
+			font-weight: 500;
+		}
+
+	.arrow-icon {
+		display: inline-block;
+		width: 1.2em;
+		text-align: center;
+		font-size: 14px;
+		color: #495057;
+		margin-left: auto;
+	}
+</style>
+
+@code {
+	[Parameter] public EventCallback<bool> IsSidebarVisibleChanged { get; set; }
+	[Parameter]
+	public bool isSidebarVisible { get; set; } = true;
+	private bool isAuthenticatedAdmin = false;
+	private string StaffId = string.Empty;
+	private bool menuLoaded = false;
+	private int? expandedParentId;
+	private List<MenuTreeItem> MenuItems = new();
+	private string currentUrl = string.Empty;
+
+	protected override async Task OnInitializedAsync()
+	{
+		StaffId = await _sessionService.GetItemAsync<string>("StaffId") ?? "";
+		isAuthenticatedAdmin = !string.IsNullOrEmpty(StaffId);
+
+		//MenuItems = _requisition.AdminMenuList(StaffId);
+		MenuItems = _requisition.AdminMenuList("190079");
+		menuLoaded = true;
+
+		currentUrl = nav.ToBaseRelativePath(nav.Uri);
+		nav.LocationChanged += OnLocationChanged;
+
+		var activeChild = MenuItems.FirstOrDefault(m => IsLinkActive(m.Url));
+		if (activeChild?.ParentId is string parentId && int.TryParse(parentId, out var pid))
+			expandedParentId = pid;
+	}
+
+	private async Task ToggleSidebar()
+	{
+		isSidebarVisible = !isSidebarVisible;
+		await IsSidebarVisibleChanged.InvokeAsync(isSidebarVisible);
+	}
+
+	private void ToggleExpand(int id) =>
+		expandedParentId = (expandedParentId == id) ? null : id;
+
+	private bool IsExpanded(int id) => expandedParentId == id;
+
+	private List<MenuTreeItem> GetTopLevelItems() =>
+		MenuItems.Where(m => string.IsNullOrEmpty(m.ParentId) || m.ParentId == "0").OrderBy(m => m.OrderColumn).ToList();
+
+	private List<MenuTreeItem> GetChildren(string parentId) =>
+		MenuItems.Where(m => m.ParentId == parentId).OrderBy(m => m.OrderColumn).ToList();
+
+	private bool HasChildren(string id) => MenuItems.Any(m => m.ParentId == id);
+
+	private bool IsLinkActive(string? url) =>
+		!string.IsNullOrEmpty(url) && currentUrl.Equals(url.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+
+	private bool IsParentActive(MenuTreeItem parent) =>
+		IsExpanded(parent.Id) || GetChildren(parent.Id.ToString()).Any(child => IsLinkActive(child.Url));
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		currentUrl = nav.ToBaseRelativePath(e.Location);
+		StateHasChanged();
+	}
+
+	private async void OnLogoutClick()
+	{
+		await _sessionService.ClearAsync();
+		isAuthenticatedAdmin = false;
+		StateHasChanged();
+		nav.NavigateTo("/", true);
+	}
+
+	private async void OnLoginClick()
+	{
+		var returnUrl = new Uri(nav.Uri).PathAndQuery;
+		await _sessionService.SetItemAsync("ReturnUrl", returnUrl);
+		nav.NavigateTo("/login", true);
+	}
+
+	public void Dispose() => nav.LocationChanged -= OnLocationChanged;
+}

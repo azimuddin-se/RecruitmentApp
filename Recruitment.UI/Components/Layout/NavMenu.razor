@@ -1,0 +1,419 @@
+﻿@using Recruitment.BLL.Entity
+@using Recruitment.BLL.FileHelper
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IRequisitionRepo _requisition;
+@inject AuthStateProvider _authStateProvider
+@implements IDisposable
+
+@* <style>
+	.navbar-brand {
+		font-size: 14px !important;
+	}
+
+	.profile-bar small {
+		font-size: 10px !important;
+	}
+
+	.profile-bar .progress {
+		height: 12px !important;
+	}
+
+	.profile-bar .progress-bar {
+		font-size: 10px !important;
+	}
+
+	.profile-img-name img {
+		width: 28px !important;
+		height: 28px !important;
+	}
+
+	.profile-img-name span {
+		font-size: 12px !important;
+	}
+</style>
+
+<div class="top-row navbar px-2" style="background-color: #3c8dbc; min-height: 60px;">
+	<div class="container-fluid d-flex align-items-center justify-content-between flex-nowrap">
+
+		<!-- Brand -->
+		<div class="me-2">
+			<a class="navbar-brand text-white fw-bold text-nowrap"
+			   href="#" style="font-size: clamp(12px, 3vw, 20px);">
+				PRAN RFL Careers
+			</a>
+		</div>
+
+		@if (UserType == 1)
+		{
+			@if (isAuthenticated)
+			{
+				<!-- Center: Progress Bar -->
+				<div class="profile-bar mx-2 flex-grow-1" style="min-width: 0; overflow: hidden;">
+					<small class="text-white text-nowrap d-block text-center mb-1"
+						   style="font-size: clamp(10px, 2vw, 14px);">Profile Completion</small>
+					<div class="progress" style="height: clamp(12px, 2vw, 18px);">
+						<div class="progress-bar progress-bar-striped bg-success"
+							 role="progressbar"
+							 style="width: @application.profileCompletion%; font-size: clamp(10px, 2vw, 14px);"
+							 aria-valuenow="@application.profileCompletion"
+							 aria-valuemin="0" aria-valuemax="100">
+							@application.profileCompletion%
+						</div>
+					</div>
+				</div>
+
+				<!-- Right: Profile Info -->
+				<div class="dropdown d-flex align-items-center flex-shrink-0 ms-2 profile-img-name">
+					<a class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+					   href="#" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false"
+					   style="white-space: nowrap;">
+						<img src="@UserProfilePicture" alt="Profile"
+							 class="rounded-circle"
+							 style="width: clamp(28px, 5vw, 40px); height: clamp(28px, 5vw, 40px); object-fit: cover; margin-right: 6px;" />
+						<span class="fw-bold text-nowrap" style="font-size: clamp(12px, 2.5vw, 16px);">
+							@application.Name
+						</span>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+						<li>
+							<button class="dropdown-item" @onclick="OnProfileClick">
+								<span class="me-2">&#9998;</span> Edit Profile
+							</button>
+						</li>
+						<li>
+							<button class="dropdown-item" @onclick="OnLogoutClick">
+								<span class="me-2">&#10162;</span> Logout
+							</button>
+						</li>
+					</ul>
+				</div>
+			}
+			else
+			{
+				<MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="OnLoginClick">
+					Login
+				</MudButton>
+			}
+		}
+		else if (UserType == 2)
+		{
+			@if (isAuthenticatedAdmin)
+			{
+				<div class="dropdown">
+					<a class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle"
+					   href="#" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+						<span class="fw-bold">Staff ID: @StaffId</span>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+						<li>
+							<button class="dropdown-item" @onclick="OnLogoutClick">
+								<span class="me-2">&#10162;</span>
+								Logout
+							</button>
+						</li>
+					</ul>
+				</div>
+			}
+			else
+			{
+				<MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="OnLoginClick">
+					Login
+				</MudButton>
+			}
+		}
+	</div>
+</div> *@
+
+<div class="navbar navbar-expand-lg px-3 py-2 shadow-sm" style="background: linear-gradient(135deg, #3c8dbc 0%, #2c6da4 100%); min-height: 60px;">
+	<div class="container-fluid d-flex align-items-center justify-content-between">
+		<!-- Brand -->
+		<div class="d-flex align-items-center">
+			<a class="navbar-brand text-white fw-bold d-flex align-items-center" href="#">
+				<i class="fas fa-briefcase me-2"></i>
+				<span style="font-size: 1.25rem;">PRAN RFL Careers</span>
+			</a>
+		</div>
+
+		@if (UserType == 1)
+		{
+			@if (isAuthenticated)
+			{
+				<!-- Center: Progress Bar -->
+				<div class="profile-bar mx-4 flex-grow-1 d-none d-md-block" style="max-width: 400px;">
+					<div class="d-flex justify-content-between mb-1">
+						<small class="text-white fw-medium">Profile Completion</small>
+						<small class="text-white fw-bold">@application.profileCompletion%</small>
+					</div>
+					<div class="progress" style="height: 8px; border-radius: 10px;">
+						<div class="progress-bar bg-white progress-bar-striped progress-bar-animated"
+						role="progressbar"
+						style="width: @application.profileCompletion%; border-radius: 10px;"
+						aria-valuenow="@application.profileCompletion"
+						aria-valuemin="0"
+						aria-valuemax="100">
+						</div>
+					</div>
+				</div>
+
+				<!-- Right: Profile Info -->
+				<div class="dropdown d-flex align-items-center">
+					<a class="d-flex align-items-center text-white text-decoration-none dropdown-toggle p-2 rounded-3 bg-white bg-opacity-10"
+					href="#" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+						<div class="position-relative me-2">
+							<img src="@UserProfilePicture" alt="Profile"
+							class="rounded-circle border border-white border-2"
+							style="width: 36px; height: 36px; object-fit: cover;" />
+							<span class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-white"
+							style="width: 10px; height: 10px;"></span>
+						</div>
+						<div class="d-none d-sm-block">
+							<span class="fw-semibold">@application.Name</span>
+						</div>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="userDropdown">
+						<li>
+							<button class="dropdown-item d-flex align-items-center py-2" @onclick="OnProfileClick">
+								<i class="fas fa-user-edit me-2 text-primary"></i>
+								<span>Edit Profile</span>
+							</button>
+						</li>
+						<li><hr class="dropdown-divider"></li>
+						<li>
+							<button class="dropdown-item d-flex align-items-center py-2" @onclick="OnLogoutClick">
+								<i class="fas fa-sign-out-alt me-2 text-danger"></i>
+								<span>Logout</span>
+							</button>
+						</li>
+					</ul>
+				</div>
+			}
+			else if (SRENTRY == 3)
+			{
+				<button class="btn btn-light btn-sm px-3 rounded-pill fw-medium" @onclick="gotosrentrypage">
+					<i class="fas fa-sign-in-alt me-1"></i> Recruitment
+				</button>
+			}
+			else
+			{
+				<button class="btn btn-light btn-sm px-3 rounded-pill fw-medium" @onclick="OnLoginClick">
+					<i class="fas fa-sign-in-alt me-1"></i> Login
+				</button>
+			}
+		}
+		else if (UserType == 2)
+		{
+			@if (isAuthenticatedAdmin)
+			{
+				<div class="dropdown">
+					<a class="d-flex align-items-center text-white text-decoration-none dropdown-toggle p-2 rounded-3 bg-white bg-opacity-10"
+					href="#" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+						<i class="fas fa-user-tie me-2"></i>
+						<span class="fw-semibold">Staff ID: @StaffId</span>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="userDropdown">
+						<li>
+							<button class="dropdown-item d-flex align-items-center py-2" @onclick="OnLogoutClick">
+								<i class="fas fa-sign-out-alt me-2 text-danger"></i>
+								<span>Logout</span>
+							</button>
+						</li>
+					</ul>
+				</div>
+			}
+			else
+			{
+				<button class="btn btn-light btn-sm px-3 rounded-pill fw-medium" @onclick="OnLoginClick">
+					<i class="fas fa-sign-in-alt me-1"></i> Login
+				</button>
+			}
+		}
+
+	</div>
+</div>
+
+@code {
+	Application application = new Application();
+	bool isAuthenticated = false;
+	bool isAuthenticatedAdmin = false;
+	private string UserProfilePicture = string.Empty;
+	private string StaffId = string.Empty;
+	private string cururl = string.Empty;
+	private int UserType { get; set; }
+	bool srcurrentpg = false;
+	int SRENTRY { get; set; }
+	protected override async Task OnInitializedAsync()
+	{
+
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			await LoadUserData();
+			await CheckUserType();
+			
+			_authStateProvider.OnChange += AuthStateChanged;
+			var currentUri = nav.Uri;
+			var currentUrl = new Uri(currentUri).PathAndQuery;
+			_sessionService.SetItemAsync("CurrentURL", currentUrl);
+			// //progress bar
+			// application.Id = await _sessionService.GetItemAsync<int>("UserId");
+			// if (application.Id > 0)
+			// {
+			// 	application = _requisition.GetApplicationDetails(application.Id);
+			// 	application.profileCompletion = CalculateProfileCompletion(application);
+			// 	await _sessionService.SetItemAsync("ProfileCompletion", application.profileCompletion);
+			// 	StateHasChanged();
+			// }
+			// //progress bar
+		}
+	}
+
+	private async void AuthStateChanged()
+	{
+		await LoadUserProfileCompletion();
+		StateHasChanged();
+	}
+	public void Dispose()
+	{
+		_authStateProvider.OnChange -= AuthStateChanged;
+	}
+	private async Task LoadUserProfileCompletion()
+	{
+		application.Id = await _sessionService.GetItemAsync<int>("UserId");
+		if (application.Id > 0)
+		{
+			application = _requisition.GetApplicationDetails(application.Id);
+			application.profileCompletion = CalculateProfileCompletion(application);
+			await _sessionService.SetItemAsync("ProfileCompletion", application.profileCompletion);
+		}
+	}
+	private async Task CheckUserType()
+	{
+		StaffId = await _sessionService.GetItemAsync<string>("StaffId");
+		UserType = await _sessionService.GetItemAsync<int>("UserType");
+		SRENTRY = await _sessionService.GetItemAsync<int>("SRENTRY");
+		if (!string.IsNullOrEmpty(StaffId))
+		{
+			isAuthenticatedAdmin = true;
+		}
+		else
+		{
+			isAuthenticatedAdmin = false;
+		}
+		StateHasChanged();
+	}
+	
+	private async Task LoadUserData()
+	{
+		application.Id = await _sessionService.GetItemAsync<int>("UserId");
+
+		if (application.Id > 0)
+		{
+			isAuthenticated = true;
+
+			application.Name = await _sessionService.GetItemAsync<string>("UserName");
+			application.Photo = await _sessionService.GetItemAsync<string>("UserImage");
+
+			if (!string.IsNullOrEmpty(application.Photo))
+			{
+				UserProfilePicture = $"/UploadedFiles/Photo/{application.Photo}";
+			}
+			else
+			{
+				UserProfilePicture = "/UploadedFiles/Photo/default-avatar.png";
+			}
+			await LoadUserProfileCompletion();
+		}
+		else
+		{
+			isAuthenticated = false;
+		}
+
+		StateHasChanged(); // Trigger UI update
+	}
+
+	private async void OnLogoutClick()
+	{
+		await _sessionService.ClearAsync();
+		isAuthenticated = false;
+		StateHasChanged();
+		nav.NavigateTo("/", true);
+	}
+	private async void OnLoginClick()
+	{
+		var currentUri = nav.Uri;
+		var returnUrl = new Uri(currentUri).PathAndQuery;
+		_sessionService.SetItemAsync("ReturnUrl", returnUrl);
+		StateHasChanged();
+		nav.NavigateTo("/login", true);
+	}
+	private async Task OnProfileClick()
+	{
+		nav.NavigateTo("/applicationform", true);
+	}
+	private async void gotosrentrypage()
+	{
+		nav.NavigateTo("/recruitapp");
+	}
+
+	private int CalculateProfileCompletion(Application application)
+	{
+		int score = 0;
+
+		// +10% for Basic Info
+		if (!string.IsNullOrWhiteSpace(application.Name)) score += 3;
+		if (!string.IsNullOrWhiteSpace(application.MobileNo)) score += 4;
+		if (!string.IsNullOrWhiteSpace(application.Email)) score += 3;
+
+		// +50% for Personal Info
+		if (!string.IsNullOrWhiteSpace(application.FatherName)) score += 3;
+		if (!string.IsNullOrWhiteSpace(application.MotherName)) score += 3;
+		if (application.Dob.HasValue) score += 3;
+		if (application.GenderId > 0) score += 4;
+		if (!string.IsNullOrWhiteSpace(application.MaritalStatus)) score += 4;
+		if (!string.IsNullOrWhiteSpace(application.BloodGroup)) score += 4;
+		if (!string.IsNullOrWhiteSpace(application.ReligionId)) score += 4;
+		if (!string.IsNullOrWhiteSpace(application.Nationality)) score += 4;
+
+		if (!string.IsNullOrWhiteSpace(application.PresentAddress)) score += 2;
+		if (application.PrDistrictId > 0) score += 2;
+		if (application.PrThanaId > 0) score += 2;
+
+		if (!string.IsNullOrWhiteSpace(application.PermanentAddress)) score += 2;
+		if (application.PerDistrictId > 0) score += 2;
+		if (application.PerThanaId > 0) score += 2;
+
+		if (!string.IsNullOrWhiteSpace(application.Photo)) score += 5;
+
+		// +10% for education
+		if (application.EducationList != null && application.EducationList.Count > 0)
+			score += 10;
+
+		// +10% for experience
+		if (application.ExperianceList != null && application.ExperianceList.Count > 0)
+			score += 10;
+
+		// +5% key skill
+		if (!string.IsNullOrWhiteSpace(application.Skill))
+			score += 5;
+
+		// +5% notice period
+		if (!string.IsNullOrWhiteSpace(application.NoticePeriod))
+			score += 5;
+
+		// +5% CV
+		if (!string.IsNullOrWhiteSpace(application.Cv))
+			score += 5;
+
+		// +5% signature
+		if (!string.IsNullOrWhiteSpace(application.Signature))
+			score += 5;
+
+		return score;
+	}
+}
+
+
+

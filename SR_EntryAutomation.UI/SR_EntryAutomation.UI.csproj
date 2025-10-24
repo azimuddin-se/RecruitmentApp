@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Blazor.Bootstrap" Version="3.3.1" />
+		<PackageReference Include="Blazored.Toast" Version="4.2.1" />
+		<PackageReference Include="MudBlazor" Version="8.5.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Recruitment.BLL\Recruitment.BLL.csproj" />
+		<ProjectReference Include="..\Recruitment.DAL\Recruitment.DAL.csproj" />
+		<ProjectReference Include="..\SessionManager\SessionManager.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Folder Include="wwwroot\Upload\Signature\" />
+	  <Folder Include="wwwroot\Upload\Photo\" />
+	</ItemGroup>
+
+</Project>

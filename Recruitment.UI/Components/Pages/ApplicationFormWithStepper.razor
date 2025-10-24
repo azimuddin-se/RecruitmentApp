@@ -1,0 +1,1097 @@
+﻿@page "/applicationformstepper";
+@using Recruitment.BLL.Entity;
+@inject IRequisitionRepo _requisition;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IToastService ToastService
+@inject IWebHostEnvironment _webHostEnvironment;
+
+<PageTitle>Application Form(Stepper)</PageTitle>
+<Card Class="w-100 h-auto">
+	@* <div class="mx-auto p-3" style="max-width: 1000px;">  vertical*@
+	<MudPaper>
+		<MudStepper NonLinear OnPreviewInteraction="OnPreviewInteraction" Class="stepper-background p-3">
+			<MudStep SecondaryText="Applicant Information" CompletedChanged="SubmitApplication">
+				<MudForm @ref="_formPersonalInfo" Spacing="0">
+					<MudGrid Class="compact-grid">
+						<MudItem xs="12" md="4">
+							<MudTextField Class="compact-field" @bind-Value="application.Name" Label="Name" Required="true" For="@(() => application.Name)" MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Class="compact-field" Label="Father's Name" @bind-Value="application.FatherName" Required="true" MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Class="compact-field" Label="Mother's Name" @bind-Value="application.MotherName" Required="true" MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Class="compact-field" Label="Contact No" @bind-Value="application.MobileNo" Required="true" MaxLength="11" InputType="InputType.Telephone" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+
+							<MudTextField Class="compact-field"
+										  Label="Emergency Contact No"
+										  Value="@application.EmergencyContactNo"
+										  ValueChanged="@((string value) => OnEmergencyContactChanged(value))"
+										  MaxLength="11"
+										  InputType="InputType.Telephone" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Class="compact-field" InputType="InputType.Email" Label="Email" @bind-Value="application.Email" Required="true" MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudDatePicker Class="compact-field" Label="Date Of Birth" Editable="true" @bind-Date="application.Dob" Mask="@(new DateMask("dd/MM/yyyy"))"
+										   DateFormat="dd/MM/yyyy" Placeholder="en-US Date" Variant="Variant.Filled" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Class="compact-field" Label="Gender" @bind-Value="application.GenderId" Clearable="true" Required="true">
+								@foreach (var gender in GenderList)
+								{
+									<MudSelectItem Value="@gender.Id">@gender.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Class="compact-field" Label="Marital Status" @bind-Value="application.MaritalStatus" Clearable="true" Required="true">
+								@foreach (var marritalStatus in MaritalStatusList)
+								{
+									<MudSelectItem Value="@marritalStatus.Value">@marritalStatus.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Class="compact-field" Label="Blood Group" @bind-Value="application.BloodGroup" Clearable="true">
+								@foreach (var bloodgroup in BloodGroupList)
+								{
+									<MudSelectItem Value="@bloodgroup.Value">@bloodgroup.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudNumericField Class="compact-field" HideSpinButtons="true" Label="National Id" @bind-Value="application.Nid" MaxLength="17" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudNumericField Class="compact-field" HideSpinButtons="true" Label="Birth Registration No" @bind-Value="application.BirthCertificate" MaxLength="17" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Class="compact-field" Label="Religion" @bind-Value="application.ReligionId" Clearable="true" Required="true">
+								@foreach (var religion in ReligionList)
+								{
+									<MudSelectItem Value="@religion.Value">@religion.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Class="compact-field" Label="Nationality" @bind-Value="application.Nationality" Clearable="true" Required="true">
+								@foreach (var nationality in NationalityList)
+								{
+									<MudSelectItem Value="@nationality.Value">@nationality.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudNumericField Class="compact-field" HideSpinButtons="true" Label="Weight (KG)" @bind-Value="application.Weight" Placeholder="In KG" MaxLength="3" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudNumericField Class="compact-field" HideSpinButtons="true" Label="Height (CM)" @bind-Value="application.Height" Placeholder="IN CM" MaxLength="3" />
+						</MudItem>
+					</MudGrid>
+				</MudForm>
+			</MudStep>
+			<MudStep SecondaryText="Address Information" CompletedChanged="SubmitApplication">
+				<MudForm @ref="_formAddress">
+					<MudGrid>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Present Address"
+										  @bind-Value="application.PresentAddress"
+										  Required="true"
+										  MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="District"
+									   @bind-Value="application.PrDistrictId"
+									   Clearable="true"
+									   Required="true"
+									   TextChanged="@GetAllThanaByDistrictIDForPresentAddress">
+								@foreach (var district in districtList)
+								{
+									<MudSelectItem Value="@district.Id">@district.Name</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="Thana"
+									   @bind-Value="application.PrThanaId"
+									   Clearable="true"
+									   Required="true">
+								@foreach (var thana in PrThanaList)
+								{
+									<MudSelectItem Value="@thana.Id">@thana.Name</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="12">
+							<MudCheckBox Label="Same as present address" Value="_addressFlag" Style="--bs-border-color: #007BFF;"
+										 ValueChanged="@((bool value) => PresentToPermanentAddressCopy(value))" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Permanent Address"
+										  @bind-Value="application.PermanentAddress"
+										  Required="true"
+										  MaxLength="30" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="District"
+									   @bind-Value="application.PerDistrictId"
+									   Clearable="true"
+									   Required="true"
+									   TextChanged="@GetAllThanaByDistrictIDForPermanentAddress">
+								@foreach (var district in districtList)
+								{
+									<MudSelectItem Value="@district.Id">@district.Name</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="Thana"
+									   @bind-Value="application.PerThanaId"
+									   Clearable="true"
+									   Required="true">
+								@foreach (var thana in PerThanaList)
+								{
+									<MudSelectItem Value="@thana.Id">@thana.Name</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+					</MudGrid>
+				</MudForm>
+			</MudStep>
+			<MudStep SecondaryText="Education" CompletedChanged="SaveEducationInfo">
+				<MudForm @ref="_formEducation">
+					<MudGrid>
+						<!-- 2nd  version -->
+						<MudItem xs="12" md="4">
+							<MudSelect Label="Level of Education" @bind-Value="educationInfo.Type" TextChanged="OnEducationTypeChange" Clearable="true" Required="true">
+								@foreach (var educationLabel in EducationLabelList)
+								{
+									<MudSelectItem Value="@educationLabel.Id">@educationLabel.Label</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="Exam/Degree Title" @bind-Value=educationInfo.ExamId TextChanged="OnExamTypeChange" Clearable="true" Required="true">
+								@foreach (var exam in ExamList)
+								{
+									<MudSelectItem Value="exam.Id">@exam.ExamName</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="@instituteNameLabel" @bind-Value="educationInfo.Board" Required="true">
+								@foreach (var board in boardsList)
+								{
+									<MudSelectItem Value="board.Id">@board.InstituteName</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudSelect Label="@subjectNameLabel" @bind-Value="educationInfo.Subject" Required="true">
+								@foreach (var group in SubjectList)
+								{
+									<MudSelectItem Value="group.Id">@group.SubjectName</MudSelectItem>
+								}
+							</MudSelect>
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Passing Year" @bind-Value="educationInfo.PassingYear" MaxLength="4" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="@CGPALabel" @bind-Value="educationInfo.Gpa" MaxLength="4" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Out Of" @bind-Value="educationInfo.OutOf" MaxLength="1" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddEducationInfo">
+								@btnAddEduText
+							</MudButton>
+						</MudItem>
+						<MudItem xs="12" md="12">
+							<MudTable Items="educationInfoList" Dense="true" Bordered="true">
+								<ToolBarContent>
+									<MudText Typo="Typo.h6">Education Info</MudText>
+								</ToolBarContent>
+								<HeaderContent>
+									<MudTh><MudTableSortLabel SortBy="new Func<EducationInfo, object>(x=>x.ExamName)">Exam Name</MudTableSortLabel></MudTh>
+									<MudTh><MudTableSortLabel SortBy="new Func<EducationInfo, object>(x=>x.Board)">Board/Institute</MudTableSortLabel></MudTh>
+									<MudTh><MudTableSortLabel InitialDirection="MudBlazor.SortDirection.Ascending" SortBy="new Func<EducationInfo, object>(x=>x.SubjectName)">Subject</MudTableSortLabel></MudTh>
+									<MudTh><MudTableSortLabel SortBy="new Func<EducationInfo, object>(x=>x.PassingYear)">Passing Year</MudTableSortLabel></MudTh>
+									<MudTh><MudTableSortLabel SortBy="new Func<EducationInfo, object>(x=>x.Gpa)">GPA</MudTableSortLabel></MudTh>
+									<MudTh><MudTableSortLabel SortBy="new Func<EducationInfo, object>(x=>x.OutOf)">Out Of</MudTableSortLabel></MudTh>
+									<MudTh>Edit</MudTh> <!-- Edit column -->
+								</HeaderContent>
+								<RowTemplate>
+									<MudTd DataLabel="Exam Name"><span>@context.ExamName</span></MudTd>
+									<MudTd DataLabel="Board/Institute"><span>@context.Board</span></MudTd>
+									<MudTd DataLabel="Subject"><span>@context.SubjectName</span></MudTd>
+									<MudTd DataLabel="Passing Year"><span>@context.PassingYear</span></MudTd>
+									<MudTd DataLabel="GPA"><span>@context.Gpa</span></MudTd>
+									<MudTd DataLabel="Out Of"><span>@context.OutOf</span></MudTd>
+									<MudTd>
+										<MudButton Variant="Variant.Text" Color="Color.Success" OnClick="@(() => EditEducationInfo(context))">
+											<MudIcon Icon="@Icons.Material.Filled.Edit" />
+										</MudButton>
+									</MudTd>
+								</RowTemplate>
+								<PagerContent>
+									<MudTablePager />
+								</PagerContent>
+							</MudTable>
+						</MudItem>
+					</MudGrid>
+				</MudForm>
+
+			</MudStep>
+			<MudStep SecondaryText="Employment" CompletedChanged="SaveExperianceInfoList">
+				<MudForm @ref="_formEmployment">
+					<MudPaper Class="p-4" Elevation="2">
+						<MudGrid Spacing="3">
+							<MudItem xs="12" md="4">
+								<MudTextField Margin="Margin.Dense" Label="Company Name" @bind-Value="experianceInfo.Oraganization" MaxLength="50" FullWidth="true" Required="true"></MudTextField>
+							</MudItem>
+							@* <MudItem xs="12" md="4">
+									<MudTextField Margin="Margin.Dense" Label="Company Business" @bind-Value="experianceInfo.Business_Area" MaxLength="50" FullWidth="true" Required="true"></MudTextField>
+								</MudItem> *@
+							<MudItem xs="12" md="4">
+								<MudTextField Margin="Margin.Dense" Label="Designation" @bind-Value="experianceInfo.Designation" MaxLength="50" FullWidth="true" Required="true"></MudTextField>
+							</MudItem>
+							@* <MudItem xs="12" md="4">
+									<MudTextField Margin="Margin.Dense" Label="Department" @bind-Value="experianceInfo.Department" MaxLength="50" FullWidth="true" Required="true"></MudTextField>
+								</MudItem> *@
+							<MudItem xs="12" md="4">
+								<MudDatePicker Label="Start Date" Editable="true" @bind-Date="expFromDate" Mask="@(new DateMask("dd/MM/yyyy"))"
+											   DateFormat="dd/MM/yyyy" Placeholder="en-US Date" Variant="Variant.Filled" />
+							</MudItem>
+							<MudItem xs="12" md="4">
+								<MudCheckBox Label="Currently Working" Value="experianceInfo.IsContinuing" Style="--bs-border-color: #007BFF;"
+											 ValueChanged="@((int value) => expIsContinuing(value))" />
+							</MudItem>
+							<MudItem xs="12" md="4">
+								<MudDatePicker Label="To Date" Editable="true" @bind-Date="expToDate" Mask="@(new DateMask("dd/MM/yyyy"))"
+											   DateFormat="dd/MM/yyyy" Placeholder="en-US Date" Variant="Variant.Filled" Disabled="isDisableExpToDate" />
+							</MudItem>
+							@* <MudItem xs="12" md="4">
+									<MudTextField Margin="Margin.Dense" Label="Job Responsibilities" @bind-Value="experianceInfo.Responsibility" MaxLength="1000" FullWidth="true"></MudTextField>
+								</MudItem> *@
+							@* <MudItem xs="12" md="4">
+									<MudTextField Margin="Margin.Dense" Label="Area of Expertise" @bind-Value="experianceInfo.KeySkill" MaxLength="100" FullWidth="true"></MudTextField>
+								</MudItem> *@
+							<MudItem xs="12" md="4">
+								<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddExperianceInfo">
+									@btnAddExpTXT
+								</MudButton>
+							</MudItem>
+							<MudItem xs="12" md="12">
+								<MudPaper Class="p-3 rounded elevation-1">
+									<MudTable Items="ExperianceList" Dense="true" Bordered="true" Hover="true" Striped="true">
+										<ToolBarContent>
+											<MudText Typo="Typo.h6">Employment History</MudText>
+										</ToolBarContent>
+										<HeaderContent>
+											<MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.Oraganization)">Company Name</MudTableSortLabel></MudTh>
+											@* <MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.Business_Area)">Company Business</MudTableSortLabel></MudTh> *@
+											<MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel InitialDirection="MudBlazor.SortDirection.Ascending" SortBy="new Func<ExperianceInfo, object>(x=>x.Designation)">Designation</MudTableSortLabel></MudTh>
+											@* <MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.Department)">Department</MudTableSortLabel></MudTh> *@
+											<MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.FormDate)">Form Date</MudTableSortLabel></MudTh>
+											<MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.ToDate)">To Date</MudTableSortLabel></MudTh>
+											@* <MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.Responsibility)">Responsibility</MudTableSortLabel></MudTh>
+												<MudTh Style="background-color: #1976d2; color: white;"><MudTableSortLabel SortBy="new Func<ExperianceInfo, object>(x=>x.KeySkill)">Key Skill</MudTableSortLabel></MudTh> *@
+											<MudTh Style="background-color: #1976d2; color: white;">Edit</MudTh> <!-- Edit column -->
+										</HeaderContent>
+										<RowTemplate>
+											<MudTd DataLabel="Company Name"><span>@context.Oraganization</span></MudTd>
+											@* <MudTd DataLabel="Company Business"><span>@context.Business_Area</span></MudTd> *@
+											<MudTd DataLabel="Designation"><span>@context.Designation</span></MudTd>
+											@* <MudTd DataLabel="Department"><span>@context.Department</span></MudTd> *@
+											<MudTd DataLabel="Form Date"><span>@context.FormDate</span></MudTd>
+											<MudTd DataLabel="To Date"><span>@context.ToDate</span></MudTd>
+											@* <MudTd DataLabel="Responsibility"><span>@context.Responsibility</span></MudTd>
+												<MudTd DataLabel="Key Skill"><span>@context.KeySkill</span></MudTd> *@
+											<MudTd>
+												<MudIconButton Icon="@Icons.Material.Filled.Edit"
+															   Color="Color.Primary"
+															   Variant="Variant.Outlined"
+															   OnClick="@(() => EditExperianceInfo(context))"
+															   Class="hover-scale" />
+												@* <MudButton Variant="Variant.Text" Color="Color.Success" OnClick="@(() => EditExperianceInfo(context))">
+														<MudIcon Icon="@Icons.Material.Filled.Edit" />
+													</MudButton> *@
+											</MudTd>
+										</RowTemplate>
+										<PagerContent>
+											<MudTablePager />
+										</PagerContent>
+
+									</MudTable>
+								</MudPaper>
+							</MudItem>
+						</MudGrid>
+					</MudPaper>
+				</MudForm>
+			</MudStep>
+			<MudStep SecondaryText="Skills and Others" CompletedChanged="SubmitApplication">
+				<MudForm @ref="_formOthers">
+					@* <MudPaper Class="p-4" Elevation="2"> *@
+					<MudGrid Spacing="3">
+						<!-- Skills and Notice Period -->
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Key Skills" @bind-Value="application.Skill" MaxLength="100" FullWidth="true" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+							<MudTextField Margin="Margin.Dense" Label="Notice Period (Months)" @bind-Value="application.NoticePeriod" MaxLength="30" FullWidth="true" />
+						</MudItem>
+						<MudItem xs="12" md="4">
+						</MudItem>
+					</MudGrid>
+					@* </MudPaper> *@
+				</MudForm>
+			</MudStep>
+			<MudStep SecondaryText="Upload Files" CompletedChanged="SubmitApplication">
+				<MudForm @ref="_formUploadFiles">
+					<MudPaper Class="p-4" Elevation="2">
+						<MudGrid Spacing="3">
+							<!-- CV Upload -->
+							<MudItem xs="12" md="4">
+								<MudFileUpload T="IBrowserFile" Accept=".pdf" FilesChanged="UploadCVFile">
+									<ActivatorContent>
+										<MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload" FullWidth="true">
+											Upload CV
+										</MudButton>
+									</ActivatorContent>
+								</MudFileUpload>
+								<MudText Class="mt-2" Typo="Typo.caption">@application.Cv</MudText>
+							</MudItem>
+
+							<!-- Photo Upload -->
+							<MudItem xs="12" md="4">
+								<MudFileUpload T="IBrowserFile" Accept=".png,.jpg" FilesChanged="UploadImageFile">
+									<ActivatorContent>
+										<MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Image" FullWidth="true">
+											Upload Photo
+										</MudButton>
+									</ActivatorContent>
+								</MudFileUpload>
+								<MudText Class="mt-2" Typo="Typo.caption">@application.Photo</MudText>
+							</MudItem>
+
+							<!-- Signature Upload -->
+							<MudItem xs="12" md="4">
+								<MudFileUpload T="IBrowserFile" Accept=".png,.jpg" FilesChanged="UploadSignatureFile">
+									<ActivatorContent>
+										<MudButton Variant="Variant.Filled" Color="Color.Info" StartIcon="@Icons.Material.Filled.Edit" FullWidth="true">
+											Upload Signature
+										</MudButton>
+									</ActivatorContent>
+								</MudFileUpload>
+								<MudText Class="mt-2" Typo="Typo.caption">@application.Signature</MudText>
+							</MudItem>
+						</MudGrid>
+					</MudPaper>
+				</MudForm>
+			</MudStep>
+		</MudStepper>
+	</MudPaper>
+	@* </div> *@
+</Card>
+
+
+@code {
+	IList<IBrowserFile> _files = new List<IBrowserFile>();
+	[Parameter]
+	public int applicantId { get; set; }
+	[Parameter]
+	public int applicantStatusFlag { get; set; }
+	[Inject]
+	IDialogService DialogService { get; set; }
+	private EditContext editContext;
+	private MudForm _formPersonalInfo;
+	private MudForm _formAddress;
+	private MudForm _formEducation;
+	private MudForm _formOthers;
+	private MudForm _formEmployment;
+	private MudForm _formUploadFiles;
+
+	private DateTime? expFromDate;
+	private DateTime? expToDate;
+
+	private bool _addressFlag;
+	private bool postGradFlag { get; set; }
+	private bool isDisableExpToDate { get; set; }
+	private int RequisitionId { get; set; }
+
+	private MudStepper _stepper;
+
+	public class PostGradFieldControl
+	{
+		public bool DisableExam { get; set; }
+		public bool DisableBoard { get; set; }
+		public bool DisableSubject { get; set; }
+		public bool DisableGradDate { get; set; }
+		public bool DisableGpa { get; set; }
+		public bool DisableOutOf { get; set; }
+
+	}
+	PostGradFieldControl postGradFieldControl = new PostGradFieldControl();
+	private DateTime? UnderGradDate { get; set; }
+	private DateTime? PostGradDate { get; set; }
+	List<ExperianceInfo> ExperianceList = new List<ExperianceInfo>();
+	//label name
+	private string instituteNameLabel = "Board";
+	private string subjectNameLabel = "Group";
+	private string CGPALabel = "Grade";
+	string btnAddExpTXT = "ADD";
+	string btnAddEduText = "ADD";
+
+	private List<ExamInfo> ExamList = new List<ExamInfo>();
+	// private List<ExamInfo> SSCExamList = new List<ExamInfo>();
+	// private List<ExamInfo> HSCExamList = new List<ExamInfo>();
+	// private List<ExamInfo> UndergraduateExamList = new List<ExamInfo>();
+	// private List<ExamInfo> PostGraduateExamList = new List<ExamInfo>();
+
+	// private List<SubjectInfo> GraduateSubjectList = new List<SubjectInfo>();
+	// private List<SubjectInfo> SecondarySubjectList = new List<SubjectInfo>();
+	private List<SubjectInfo> SubjectList = new List<SubjectInfo>();
+
+	private List<CommonDropdown> EducationGroupList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Science" },
+		new CommonDropdown { Value = "2", Label="Business Studies" },
+		new CommonDropdown { Value = "3", Label="Arts" },
+		new CommonDropdown { Value = "21", Label="Any Group" },
+	};
+	private List<ItemDropDown> EducationLabelList = new()
+	{
+		new ItemDropDown { Id = 1, Label="Secondary" },
+		new ItemDropDown { Id = 2, Label="Higher Secondary" },
+		new ItemDropDown { Id = 3, Label="Undergraduate" },
+		new ItemDropDown { Id = 4, Label="Postgraduate" },
+	};
+
+	Application application = new Application();
+
+	EducationInfo educationInfo = new EducationInfo();
+	ExperianceInfo experianceInfo = new ExperianceInfo();
+	// EducationInfo educationInfoSSC = new EducationInfo();
+	// EducationInfo educationInfoHSC = new EducationInfo();
+	// EducationInfo educationInfoUndergrad = new EducationInfo();
+	// EducationInfo educationInfoPostGrad = new EducationInfo();
+
+
+
+	public class CommonDropdown
+	{
+		public string Value { get; set; }
+		public string Label { get; set; }
+	}
+	public class ItemDropDown
+	{
+		public int? Id { get; set; }
+		public string Label { get; set; }
+	}
+	private List<CommonDropdown> BloodGroupList = new()
+	{
+		new CommonDropdown { Value = "A+", Label = "A+" },
+		new CommonDropdown { Value = "A-", Label = "A-" },
+		new CommonDropdown { Value = "B+", Label = "B+" },
+		new CommonDropdown { Value = "B-", Label = "B-" },
+		new CommonDropdown { Value = "AB+", Label = "AB+" },
+		new CommonDropdown { Value = "AB-", Label = "AB-" },
+		new CommonDropdown { Value = "O+", Label = "O+" },
+		new CommonDropdown { Value = "O-", Label = "O-" }
+	};
+	private List<ItemDropDown> GenderList = new()
+	{
+		new ItemDropDown { Id = 1, Label = "Male" },
+		new ItemDropDown { Id = 2, Label = "Female" },
+		new ItemDropDown { Id = 3, Label = "Common" },
+		new ItemDropDown { Id = 4, Label = "Others" },
+	};
+
+	private List<CommonDropdown> NationalityList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Bangladeshi" }
+	};
+	private List<CommonDropdown> ReligionList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Islam" },
+		new CommonDropdown { Value = "2", Label="Hindu" },
+		new CommonDropdown { Value = "3", Label="Christian" },
+		new CommonDropdown { Value = "4", Label="Buddhist" },
+		new CommonDropdown { Value = "5", Label="Other" },
+	};
+	private List<CommonDropdown> MaritalStatusList = new()
+	{
+		new CommonDropdown { Value = "1", Label="Unmarried" },
+		new CommonDropdown { Value = "2", Label="Married" },
+		new CommonDropdown { Value = "3", Label="Divorced" },
+		new CommonDropdown { Value = "4", Label="Widowed" },
+		new CommonDropdown { Value = "5", Label="Separated" },
+	};
+
+	private bool _step1ApplicantInfo;
+	private bool _step2AddressInfo;
+	private bool _step3EducationInfo;
+	private bool _step4ExperianceInfo;
+	private bool _step4SkillsInfo;
+	private bool _step5FileUpload;
+	//private Dictionary<int, Func<Task<bool>>> StepValidationMap;
+
+	private async Task OnPreviewInteraction(StepperInteractionEventArgs arg)
+	{
+		if (arg.Action == StepAction.Complete)
+		{
+			// occurrs when clicking next
+			await ControlStepCompletion(arg);
+		}
+		else if (arg.Action == StepAction.Activate)
+		{
+			// occurrs when clicking a step header with the mouse
+			await ControlStepNavigation(arg);
+		}
+	}
+
+	private async Task ControlStepCompletion(StepperInteractionEventArgs arg)
+	{
+		switch (arg.StepIndex)
+		{
+			case 0:
+				arg.Cancel = !await ValidateForm(_formPersonalInfo, "Please complete all required fields in Step 1.");
+				break;
+			case 1:
+				arg.Cancel = !await ValidateForm(_formAddress, "Please complete all required fields in Step 2.");
+				break;
+			case 2:
+				arg.Cancel = !await ValidateCondition(educationInfoList.Count >= 1, "Please add at least one education info in Step 3.");
+				break;
+			case 3:
+				arg.Cancel = !await ValidateCondition(!string.IsNullOrWhiteSpace(application.Skill), "Please enter your skills in Step 4.");
+				break;
+			case 4:
+				arg.Cancel = !await ValidateCondition(!string.IsNullOrWhiteSpace(application.Photo), "Please upload your photo in Step 5.");
+				break;
+		}
+	}
+
+	private async Task ControlStepNavigation(StepperInteractionEventArgs arg)
+	{
+		for (int i = 0; i < arg.StepIndex; i++)
+		{
+			bool isValid = i switch
+			{
+				0 => await ValidateForm(_formPersonalInfo, "Please complete Step 1 before proceeding."),
+				1 => await ValidateForm(_formAddress, "Please complete Step 2 before proceeding."),
+				2 => await ValidateCondition(educationInfoList.Count >= 1, "Please complete Step 3 before proceeding."),
+				3 => await ValidateCondition(!string.IsNullOrWhiteSpace(application.Skill), "Please complete Step 4 before proceeding."),
+				4 => await ValidateCondition(!string.IsNullOrWhiteSpace(application.Photo), "Please complete Step 5 before proceeding."),
+				_ => true
+			};
+
+			if (!isValid)
+			{
+				arg.Cancel = true;
+				return;
+			}
+		}
+	}
+	private async Task<bool> ValidateForm(MudForm form, string errorMessage)
+	{
+		if (form == null)
+			return false;
+
+		await form.Validate();
+		if (!form.IsValid)
+		{
+			await DialogService.ShowMessageBox("Validation Error", errorMessage);
+			return false;
+		}
+		return true;
+	}
+	private async Task<bool> ValidateCondition(bool condition, string errorMessage)
+	{
+		if (!condition)
+		{
+			await DialogService.ShowMessageBox("Validation Error", errorMessage);
+			return false;
+		}
+		return true;
+	}
+
+
+
+
+	public async void SubmitApplication()
+	{
+		SaveData();
+	}
+	List<District> districtList = new List<District>();
+	List<Thana> PrThanaList = new List<Thana>();
+	List<Thana> PerThanaList = new List<Thana>();
+	List<InstituteInfo> boardsList = new List<InstituteInfo>();
+	//<InstituteInfo> universityList = new List<InstituteInfo>();
+
+	protected override async Task OnInitializedAsync()
+	{
+		application.Id = await _sessionService.GetItemAsync<int>("UserId");
+
+		GetAllDistrict();
+		FetchData();
+		RequisitionId = await _sessionService.GetItemAsync<int>("RequisitionId");
+
+
+		// SSCExamList = _requisition.GetExamListByType(1);
+		// HSCExamList = _requisition.GetExamListByType(2);
+		// UndergraduateExamList = _requisition.GetExamListByType(3);
+		// PostGraduateExamList = _requisition.GetExamListByType(4);
+
+		// boardsList = _requisition.GetInstituteListByType(1);
+		// universityList = _requisition.GetInstituteListByType(2);
+
+		// GraduateSubjectList = _requisition.GetSubjectListByType(2);
+		// SecondarySubjectList = _requisition.GetSubjectListByType(1);
+
+		//get application info
+		// foreach (var educationInfo in application.EducationList)
+		// {
+		// 	switch (educationInfo.Type)
+		// 	{
+		// 		case 1:
+		// 			educationInfoSSC = educationInfo;
+		// 			break;
+		// 		case 2:
+		// 			educationInfoHSC = educationInfo;
+		// 			break;
+		// 		case 3:
+		// 			educationInfoUndergrad = educationInfo;
+		// 			break;
+		// 		case 4:
+		// 			educationInfoPostGrad = educationInfo;
+		// 			break;
+		// 	}
+
+		// }
+		//application.updateFlag = true;
+		StateHasChanged();
+	}
+	private void FetchData()
+	{
+		application = _requisition.GetApplicationDetails(application.Id);
+		_sessionService.SetItemAsync("UserName", application.Name);
+		_sessionService.SetItemAsync("UserImage", application.Photo);
+		educationInfoList = application.EducationList;
+		ExperianceList = application.ExperianceList;
+
+		foreach (var educationInfoFetch in educationInfoList)
+		{
+			if (educationInfoFetch.Type > 0)
+			{
+				ExamList = _requisition.GetExamListByType(educationInfoFetch.Type);
+				if (educationInfoFetch.Type == 1 || educationInfoFetch.Type == 2)
+				{
+					SubjectList = _requisition.GetSubjectListByType(1);
+				}
+				else if (educationInfoFetch.Type == 3 || educationInfoFetch.Type == 4)
+				{
+					SubjectList = _requisition.GetSubjectListByType(2);
+				}
+				if (educationInfoFetch.Type > 0)
+				{
+					if (educationInfoFetch.Type == 1 || educationInfoFetch.Type == 2)
+					{
+						boardsList = _requisition.GetInstituteListByType(1);
+					}
+					else if (educationInfoFetch.Type == 3 || educationInfoFetch.Type == 4)
+					{
+						boardsList = _requisition.GetInstituteListByType(2); //university list
+					}
+				}
+				educationInfoFetch.ExamName = ExamList.Find(x => x.Id == educationInfoFetch.ExamId).ExamName;
+				educationInfoFetch.Board = boardsList.Find(x => x.Id == educationInfoFetch.InstituteId).InstituteName;
+				educationInfoFetch.SubjectName = SubjectList.Find(x => x.Id == educationInfoFetch.Subject).SubjectName;
+			}
+		}
+	}
+	public void GetAllDistrict()
+	{
+		districtList = _requisition.GetAllDistrict();
+	}
+	public void GetAllThanaByDistrictIDForPresentAddress()
+	{
+		if (application.PrDistrictId > 0)
+		{
+			PrThanaList = _requisition.GetAllThanaByDistrictID(application.PrDistrictId);
+		}
+	}
+	public void GetAllThanaByDistrictIDForPermanentAddress()
+	{
+		if (application.PerDistrictId > 0)
+		{
+			PerThanaList = _requisition.GetAllThanaByDistrictID(application.PerDistrictId);
+		}
+	}
+	public async Task PresentToPermanentAddressCopy(bool value)
+	{
+		_addressFlag = value;
+		if (_addressFlag)
+		{
+			//await _formPr.Validate();
+			// await _formAddress.Validate();
+			if (!string.IsNullOrEmpty(application.PresentAddress) && (application.PrDistrictId > 0) && (application.PrThanaId > 0))
+			{
+				application.PermanentAddress = application.PresentAddress;
+				application.PerDistrictId = application.PrDistrictId;
+				application.PerThanaId = application.PrThanaId;
+			}
+			else
+			{
+				_addressFlag = false;
+				await DialogService.ShowMessageBox("Validation Error", "Please complete Present Address fields first!");
+				//StateHasChanged();
+			}
+		}
+		else
+		{
+			application.PermanentAddress = "";
+			application.PerDistrictId = null;
+			application.PerThanaId = null;
+		}
+	}
+	public void EnablePostGraduateOption(bool value)
+	{
+		postGradFlag = value;
+		if (postGradFlag)
+		{
+			postGradFieldControl.DisableExam = false;
+			postGradFieldControl.DisableSubject = false;
+			postGradFieldControl.DisableBoard = false;
+			postGradFieldControl.DisableGradDate = false;
+			postGradFieldControl.DisableGpa = false;
+			postGradFieldControl.DisableOutOf = false;
+		}
+		else
+		{
+			postGradFieldControl.DisableExam = true;
+			postGradFieldControl.DisableSubject = true;
+			postGradFieldControl.DisableBoard = true;
+			postGradFieldControl.DisableGradDate = true;
+			postGradFieldControl.DisableGpa = true;
+			postGradFieldControl.DisableOutOf = true;
+		}
+	}
+
+	List<EducationInfo> educationInfoList = new List<EducationInfo>();
+	public async void SaveData()
+	{
+		_sessionService.SetItemAsync("UserName", application.Name);
+		//application.EducationList = educationInfoList;
+		//application.ExperianceList = ExperianceList;
+		if (_step5FileUpload == true)
+		{
+			SetApplyStatus();
+		}
+		application = _requisition.UpdateApplicationForm(application);
+		if (application.Id > 0)
+		{
+			if (_step5FileUpload == true)
+			{
+				//_sessionService.SetItemAsync<string>("TrackingId", $"{application.Id}" + "0000" + $"{RequisitionId}");
+				await DialogService.ShowMessageBox("Success", $"Application completed for {application.Id}!");
+				nav.NavigateTo("/submissionconfirmation", true);
+			}
+		}
+		// educationInfoSSC.Type = SSCExamList.Find(x => x.Id == educationInfoSSC.ExamId).Type;
+		// educationInfoHSC.Type = HSCExamList.Find(x => x.Id == educationInfoHSC.ExamId).Type;
+		// educationInfoList.Add(educationInfoSSC);
+		// educationInfoList.Add(educationInfoHSC);
+		// if (educationInfoUndergrad.ExamId > 0)
+		// {
+		// 	educationInfoUndergrad.Type = UndergraduateExamList.Find(x => x.Id == educationInfoUndergrad.ExamId).Type;
+		// 	educationInfoList.Add(educationInfoUndergrad);
+		// }
+		// if (educationInfoPostGrad.ExamId > 0)
+		// {
+		// 	educationInfoPostGrad.Type = PostGraduateExamList.Find(x => x.Id == educationInfoPostGrad.ExamId).Type;
+		// 	educationInfoList.Add(educationInfoPostGrad);
+		// }
+	}
+
+	private async void SetApplyStatus()
+	{
+		application.objApplyStatus = new ApplyStatus();
+		application.objApplyStatus.ApplicantId = application.Id;
+		application.objApplyStatus.REId = RequisitionId;
+
+		//applyStatus.ReqStatus =
+		//applyStatus.JoinDate = application.JoiningDate;
+	}
+
+	string cvFileName = string.Empty;
+	private async void UploadCVFile(IBrowserFile cvFile)
+	{
+		//var uploadFolderPath = Path.Combine("C:\\inetpub\\wwwroot\\UploadedFiles\\CV"); // 👈 your configurable path here
+		var uploadFolderPath = Path.Combine(_webHostEnvironment.WebRootPath, "UploadedFiles", "CV");
+
+		if (!Directory.Exists(uploadFolderPath))
+		{
+			Directory.CreateDirectory(uploadFolderPath);
+		}
+		cvFileName = Path.GetFileName(cvFile.Name);
+		var fileExtension = Path.GetExtension(cvFile.Name);
+		var newFileName = $"{application.Id}_CV{fileExtension}";
+		var filePath = Path.Combine(uploadFolderPath, newFileName);
+
+		using (var stream = new FileStream(filePath, FileMode.Create))
+		{
+			await cvFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).CopyToAsync(stream);
+		}
+
+		application.Cv = $"{application.Id}_CV{fileExtension}";
+		StateHasChanged();
+	}
+	string photoFileName = string.Empty;
+	private async void UploadImageFile(IBrowserFile imageFile)
+	{
+		var uploadFolderPath = Path.Combine(_webHostEnvironment.WebRootPath, "UploadedFiles", "Photo");
+		if (!Directory.Exists(uploadFolderPath))
+		{
+			Directory.CreateDirectory(uploadFolderPath);
+		}
+		photoFileName = Path.GetFileName(imageFile.Name);
+		var fileExtension = Path.GetExtension(imageFile.Name);
+		var newFileName = $"{application.Id}_Photo{fileExtension}";
+		var filePath = Path.Combine(uploadFolderPath, newFileName);
+		using (var stream = new FileStream(filePath, FileMode.Create))
+		{
+			await imageFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).CopyToAsync(stream);
+		}
+
+		application.Photo = $"{application.Id}_Photo{fileExtension}";
+		StateHasChanged();
+	}
+	string signatureFileName = string.Empty;
+	private async void UploadSignatureFile(IBrowserFile signatureFile)
+	{
+		var uploadFolderPath = Path.Combine(_webHostEnvironment.WebRootPath, "UploadedFiles", "Signature");
+		if (!Directory.Exists(uploadFolderPath))
+		{
+			Directory.CreateDirectory(uploadFolderPath);
+		}
+		signatureFileName = Path.GetFileName(signatureFile.Name);
+		var fileExtension = Path.GetExtension(signatureFile.Name);
+		var newFileName = $"{application.Id}_Signature{fileExtension}";
+		var filePath = Path.Combine(uploadFolderPath, newFileName);
+		using (var stream = new FileStream(filePath, FileMode.Create))
+		{
+			await signatureFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).CopyToAsync(stream);
+		}
+		application.Signature = $"{application.Id}_Signature{fileExtension}";
+		StateHasChanged();
+	}
+	bool isEducationInfoEditing = false;
+	private void SaveEducationInfo()
+	{
+		if (educationInfoList.Count > 0)
+		{
+			educationInfoList = _requisition.SaveAllEducationInfo(educationInfoList);
+		}
+		educationInfo = new EducationInfo();
+		isEducationInfoEditing = false;
+	}
+	private async void OnEducationTypeChange()
+	{
+		ExamList = _requisition.GetExamListByType(educationInfo.Type);
+		if (educationInfo.Type == 1 || educationInfo.Type == 2)
+		{
+			instituteNameLabel = "Board";
+			subjectNameLabel = "Group";
+			CGPALabel = "Grade";
+			educationInfo.OutOf = 5;
+
+			SubjectList = _requisition.GetSubjectListByType(1);
+		}
+		else if (educationInfo.Type == 3 || educationInfo.Type == 4)
+		{
+			instituteNameLabel = "Institute";
+			subjectNameLabel = "Subject";
+			CGPALabel = "CGPA";
+			educationInfo.OutOf = 4;
+
+			SubjectList = _requisition.GetSubjectListByType(2);
+		}
+		if (!isEducationInfoEditing)
+		{
+			educationInfo.ExamId = null;
+			educationInfo.Board = null;
+			educationInfo.Subject = null;
+			boardsList = new List<InstituteInfo>();
+		}
+	}
+	private async void OnExamTypeChange()
+	{
+		if (educationInfo.Type > 0)
+		{
+			if (educationInfo.Type == 1 || educationInfo.Type == 2)
+			{
+				boardsList = _requisition.GetInstituteListByType(1);
+
+			}
+			else if (educationInfo.Type == 3 || educationInfo.Type == 4)
+			{
+				boardsList = _requisition.GetInstituteListByType(2); //university list
+			}
+		}
+		if (!isEducationInfoEditing)
+		{
+			educationInfo.Board = null;
+			educationInfo.Subject = null;
+		}
+	}
+	private async Task AddEducationInfo()
+	{
+		_formEducation.Validate();
+		if (_formEducation.IsValid)
+		{
+			bool alreadyExists = educationInfoList.Any(e => e.Type == educationInfo.Type);
+			if (!alreadyExists)
+			{
+				educationInfo.GregId = application.Id;
+				educationInfo.ExamName = ExamList.Find(x => x.Id == educationInfo.ExamId).ExamName;
+				educationInfo.Board = boardsList.Find(x => x.Id == educationInfo.InstituteId).InstituteName;
+				educationInfo.SubjectName = SubjectList.Find(x => x.Id == educationInfo.Subject).SubjectName;
+				educationInfoList.Add(educationInfo);
+				educationInfo = new EducationInfo();
+			}
+			else if (alreadyExists)
+			{
+				var index = educationInfoList.FindIndex(e => e.Type == educationInfo.Type);
+				if (index != -1)
+				{
+					educationInfo.ExamName = ExamList.Find(x => x.Id == educationInfo.ExamId).ExamName;
+					educationInfo.Board = boardsList.Find(x => x.Id == educationInfo.InstituteId).InstituteName;
+					educationInfo.SubjectName = SubjectList.Find(x => x.Id == educationInfo.Subject).SubjectName;
+					educationInfoList[index] = educationInfo;
+					educationInfo = new EducationInfo();
+				}
+			}
+			else
+			{
+				await DialogService.ShowMessageBox("Warning", $"An entry for same type already added.");
+				educationInfo = new EducationInfo();
+			}
+		}
+		else
+		{
+			await DialogService.ShowMessageBox("Validation Error", "Please complete all required fields!");
+		}
+		btnAddEduText = "ADD";
+	}
+	private void EditEducationInfo(EducationInfo info)
+	{
+		isEducationInfoEditing = true;
+		educationInfo = info;
+
+		btnAddEduText = "UPDATE";
+		//educationInfoList.Remove(info);
+	}
+	private void SaveExperianceInfoList()
+	{
+		if (ExperianceList.Count > 0)
+		{
+			ExperianceList = _requisition.SaveExperianceInfoList(ExperianceList);
+		}
+		experianceInfo = new ExperianceInfo();
+	}
+	private async void AddExperianceInfo()
+	{
+		_formEmployment.Validate();
+		if (_formEmployment.IsValid)
+		{
+			bool isAlreadyExists = ExperianceList.Any(x => x.ApplicantId == experianceInfo.ApplicantId);
+			if (!isAlreadyExists)
+			{
+				experianceInfo.ApplicantId = application.Id;
+				experianceInfo.FormDate = FormatDate(expFromDate);
+				experianceInfo.ToDate = FormatDate(expToDate);
+				ExperianceList.Add(experianceInfo);
+				experianceInfo = new ExperianceInfo();
+				expFromDate = null;
+				expToDate = null;
+
+			}
+			else if (isAlreadyExists)
+			{
+				var index = ExperianceList.FindIndex(x => x.GREGID == experianceInfo.GREGID);
+				if (index != -1)
+				{
+					experianceInfo.ApplicantId = application.Id;
+					experianceInfo.FormDate = FormatDate(expFromDate);
+					experianceInfo.ToDate = FormatDate(expToDate);
+					ExperianceList[index] = experianceInfo;
+					experianceInfo = new ExperianceInfo();
+					expFromDate = null;
+					expToDate = null;
+				}
+			}
+		}
+		else
+		{
+			await DialogService.ShowMessageBox("Validation Error", "Please complete all required fields!");
+		}
+		btnAddExpTXT = "ADD";
+	}
+	private void EditExperianceInfo(ExperianceInfo info)
+	{
+		experianceInfo = info;
+		expFromDate = ParseDateToDateTimeFormat(info.FormDate);
+		expToDate = ParseDateToDateTimeFormat(info.ToDate);
+		if (experianceInfo.IsContinuing == 0)
+		{
+			isDisableExpToDate = false;
+		}
+		else
+		{
+			isDisableExpToDate = true;
+		}
+		btnAddExpTXT = "UPDATE";
+		//ExperianceList.Remove(info);
+
+	}
+
+	private void expIsContinuing(int contFlag)
+	{
+		experianceInfo.IsContinuing = contFlag;
+		if (experianceInfo.IsContinuing == 0)
+		{
+			isDisableExpToDate = false;
+		}
+		else
+		{
+			isDisableExpToDate = true;
+		}
+	}
+	public string FormatDate(DateTime? date)
+	{
+		return date.HasValue ? date.Value.ToString("dd/MM/yyyy") : string.Empty;
+	}
+	public static DateTime? ParseDateToDateTimeFormat(string? dateStr)
+	{
+		if (string.IsNullOrWhiteSpace(dateStr))
+			return null;
+
+		if (DateTime.TryParse(dateStr, out DateTime parsedDate))
+			return parsedDate;
+
+		return null; // if parsing fails
+	}
+	private void OnEmergencyContactChanged(string newValue)
+	{
+		application.EmergencyContactNo = new string(newValue.Where(char.IsDigit).ToArray());
+	}
+}

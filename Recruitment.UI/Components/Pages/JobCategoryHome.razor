@@ -1,0 +1,96 @@
+﻿@page "/";
+@using Recruitment.BLL.Entity;
+@inject IRequisitionRepo _requisition;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<style>
+    .background-container {
+    background-image: url("/Image/businessman-92058.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 100vh;
+    padding-top: 60px;
+    padding-bottom: 60px;
+    }
+
+    .content-overlay {
+    background-color: rgba(255, 255, 255, 0.85); /* translucent white */
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    .hover-card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.3s ease;
+    }
+
+    .hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+</style>
+
+<PageTitle>Job Categories</PageTitle>
+<div class="background-container">
+    <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-6">
+        <MudText Typo="Typo.h4" Align="Align.Center" GutterBottom="true">
+            Explore Job Categories
+        </MudText>
+
+        @if (categoryList == null || !categoryList.Any())
+        {
+            <MudPaper Class="p-6 text-center" Elevation="2">
+                <MudText Color="Color.Secondary">No Jobs available at the moment.</MudText>
+            </MudPaper>
+        }
+        else
+        {
+            <MudGrid GutterSize="GutterSize.Small">
+                @foreach (var category in categoryList)
+                {
+                    <MudItem xs="12" sm="6" md="4">
+                        <MudCard Class="h-100 hover-card" Style="cursor: pointer;" @onclick="@(() => NavigateToJobs(category.JOBCATEGORYID))">
+                            <MudCardContent Class="text-center">
+                                <MudText Typo="Typo.h6" Color="Color.Primary" GutterBottom="true">
+                                    @category.CATEGORY_NAME
+                                </MudText>
+                                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">
+                                    @category.CATEGORY_COUNT job(s)
+                                </MudText>
+                            </MudCardContent>
+                        </MudCard>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </MudContainer>
+</div>
+
+
+@code {
+    List<Category> categoryList = new List<Category>();
+    protected async override Task OnInitializedAsync()
+    {
+        _sessionService.SetItemAsync("UserType", 1);//1 == Applicant
+        GetAllCategoryData();
+    }
+    protected async override Task OnAfterRenderAsync(bool firstRender)
+    {
+
+    }
+    private void GetAllCategoryData()
+    {
+        categoryList = _requisition.GetCategoryList();
+    }
+    private void NavigateToJobs(int categoryId)
+    {
+        string category_Name = categoryList.Find(x => x.JOBCATEGORYID == categoryId).CATEGORY_NAME;
+        if(categoryId > 0)
+        {
+            _sessionService.SetItemAsync("CategoryId", categoryId);
+            _sessionService.SetItemAsync("CategoryName", category_Name);
+            nav.NavigateTo("/jobhome", true);
+        }
+    }
+}

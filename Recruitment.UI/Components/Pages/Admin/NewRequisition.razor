@@ -1,0 +1,136 @@
+﻿@page "/newrequisition";
+@using Recruitment.BLL.Entity
+@rendermode @(new InteractiveServerRenderMode(prerender: false));
+@layout AdminLayout;
+
+<PageTitle>New Requisition</PageTitle>
+
+@* <style>
+	/* Root container height */
+	.custom-compact-select .mud-input-root {
+		min-height: 32px !important;
+		padding-top: 0 !important;
+		padding-bottom: 0 !important;
+	}
+
+	/* Floating label when empty or floating above */
+	.custom-compact-select .mud-input-label {
+		font-size: 0.75rem !important; /* smaller label font */
+		top: -2px !important; /* move slightly up */
+		line-height: 1rem !important;
+	}
+
+		/* Label when floating above selected text */
+		.custom-compact-select .mud-input-label.mud-shrink {
+			top: -6px !important; /* extra lift when floating */
+		}
+
+	/* Selected value text inside the field */
+	.custom-compact-select .mud-input-input {
+		font-size: 0.85rem !important; /* smaller value font */
+		padding-top: 4px !important; /* keep space for label */
+		padding-bottom: 4px !important;
+	}
+
+	/* Dropdown list items */
+	.custom-compact-select .mud-list-item {
+		font-size: 0.85rem !important;
+		min-height: 28px !important;
+		padding-top: 4px !important;
+		padding-bottom: 4px !important;
+	}
+</style> *@
+
+<MudCard>
+	<MudForm @ref="_formRequisitionInfo">
+		<MudGrid>
+			<MudItem xs="12" md="4">
+				<MudSelect Class="custom-compact-select"
+				Variant="Variant.Filled" Margin="Margin.Dense" Dense="true" Label="Department" @bind-Value="requisition.DISGID" Clearable="true" Required="true">
+					@foreach (var DesignationLabel in DesignationList)
+					{
+						<MudSelectItem Value="@DesignationLabel.Value">@DesignationLabel.Label</MudSelectItem>
+					}
+				</MudSelect>
+			</MudItem>
+			<MudItem xs="12" md="4">
+				<MudSelect Variant="Variant.Filled" Margin="Margin.Dense" Label="Designation" @bind-Value="requisition.DEPTID" Clearable="true" Required="true">
+					@foreach (var departmentLabel in DepartmentList)
+					{
+						<MudSelectItem Value="@departmentLabel.Value">@departmentLabel.Label</MudSelectItem>
+					}
+				</MudSelect>
+			</MudItem>
+			<MudItem xs="12" md="4">
+				<MudSelect Variant="Variant.Filled" Margin="Margin.Dense" Label="Business Unit" @bind-Value="requisition.BUID" Clearable="true" Required="true">
+					@foreach (var BULabel in BUList)
+					{
+						<MudSelectItem Value="@BULabel.Value">@BULabel.Label</MudSelectItem>
+					}
+				</MudSelect>
+			</MudItem>
+			<MudItem xs="12" md="4">
+				<MudSelect Variant="Variant.Filled" Margin="Margin.Dense" Label="Location" @bind-Value="requisition.LocationID" Clearable="true" Required="true">
+					@foreach (var LocLabel in LocationList)
+					{
+						<MudSelectItem Value="@LocLabel.Value">@LocLabel.Label</MudSelectItem>
+					}
+				</MudSelect>
+			</MudItem>
+			<MudItem>
+				<MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="SaveRequisitionInfo">
+					Save
+				</MudButton>
+			</MudItem>
+			@* <MudItem xs="12" md="4">
+				<MudTextField Variant="Variant.Filled" Margin="Margin.Dense" @bind-Value="requisition.BUName" Label="Name" Required="true" For="@(() => requisition.BUName)" MaxLength="30" />
+			</MudItem> *@
+		</MudGrid>
+	</MudForm>
+
+</MudCard>
+
+
+@code {
+	private MudForm _formRequisitionInfo;
+	Requisition requisition = new Requisition();
+	public class CommonDropdown
+	{
+		public int? Value { get; set; }
+		public string Label { get; set; }
+	}
+	private List<CommonDropdown> DesignationList = new()
+	{
+		new CommonDropdown { Value = 1, Label="Management Trainee Officer" },
+		new CommonDropdown { Value = 2, Label="Sub Assistant Brand Manager" },
+	};
+	private List<CommonDropdown> DepartmentList = new()
+	{
+		new CommonDropdown { Value = 1, Label="Admin" },
+		new CommonDropdown { Value = 2, Label="Distribution" },
+	};
+	private List<CommonDropdown> BUList = new()
+	{
+		new CommonDropdown { Value = 1, Label="BBL" },
+		new CommonDropdown { Value = 2, Label="NAL" },
+	};
+	private List<CommonDropdown> LocationList = new()
+	{
+		new CommonDropdown { Value = 1, Label="HO" },
+		new CommonDropdown { Value = 2, Label="PIP-1" },
+	};
+	private async Task SaveRequisitionInfo()
+	{
+		_formRequisitionInfo.Validate();
+		if (_formRequisitionInfo.IsValid)
+		{
+			await DialogHelper.ShowSuccess("Saved Successfully!");
+			requisition = new Requisition();
+		}
+		else
+		{
+			await DialogHelper.ShowError("Please complete all required fields.");
+			return;
+		}
+	}
+}
